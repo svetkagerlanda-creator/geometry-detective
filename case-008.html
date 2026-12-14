@@ -5,11 +5,25 @@
 .lab-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px}.lab-control{padding:8px 12px;background:#fffaf0;border:1px solid #c8ae80;border-radius:8px}.lab-control label{display:block;font-weight:650}.lab-control input{width:100%;accent-color:#16484c}.lab-actions{display:flex;flex-wrap:wrap;gap:8px}.lab-actions button[aria-pressed="true"]{background:#762e26}.proof-row{display:block;margin:8px 0}.proof-row select{display:block;width:100%;max-width:520px}.triangle-key{display:flex;gap:16px;flex-wrap:wrap;font-size:.92rem}.triangle-key span:first-child{color:#19627c}.triangle-key span:last-child{color:#a24532}</style>
 <header><p>ГЕОМЕТРИЧНЕ БЮРО · СПРАВА №008 · 7 КЛАС</p><h1>Доказів достатньо?</h1><p>Перша та друга ознаки рівності трикутників</p><nav aria-label="Етапи уроку"><a href="#lab-a">Лабораторія А</a><a href="#lab-b">Лабораторія Б</a><a href="#notes">Конспект</a><a href="#cases">Досьє</a><a href="#exit">Вихідний квиток</a></nav></header>
 <main>
-<section id="lab-a"><h2>Лабораторія А. Дві сторони і кут</h2><p>На двох аркушах побудуй трикутники за даними <strong>AB = 5 см, AC = 3 см, ∠BAC = 60°</strong>. Почни другий рисунок з променя, спрямованого в інший бік. Побудуй або порівняй із напарником.</p><svg id="a" viewBox="0 0 400 194" role="img" aria-label="Два трикутники з двома рівними сторонами й рівним кутом між ними"></svg><p class="triangle-key"><span><strong>Синій</strong> — зразок</span><span><strong>Бордовий</strong> — твоя побудова</span></p><div class="lab-controls" id="controls-a"></div><p><strong>Експеримент.</strong> Наклади трикутники, зміни лише один параметр і подивись, яка вершина змістилася. Поверни початкове значення. Повтори з іншим параметром.</p><div class="lab-actions"><button type="button" data-overlay="a" aria-pressed="false">Накласти трикутники</button><button type="button" data-reset="a">Скинути параметри</button></div><output id="match-a" aria-live="polite"></output><p class="note"><strong>Досліди.</strong> Сумісти відповідні вершини кута й промені. Чи можуть точки на променях опинитися в різних місцях, якщо відстані від вершини однакові? Запиши висновок одним реченням.</p><details><summary>Звірити висновок</summary><p>На кожному промені задана відстань від вершини визначає одну точку. Тому відповідні вершини збігаються, а разом з ними й трикутники.</p></details></section>
-<section id="lab-b"><h2>Лабораторія Б. Сторона і два кути</h2><p>Побудуй <strong>AB = 6 см</strong>. По один бік від прямої AB проведи з A промінь під кутом <strong>45° до AB</strong>, а з B — промінь під кутом <strong>60° до BA</strong>. Познач їхній перетин C. Повтори з іншим положенням відрізка.</p><svg id="b" viewBox="0 0 400 194" role="img" aria-label="Два трикутники з рівною стороною й двома рівними прилеглими кутами"></svg><p class="triangle-key"><span><strong>Синій</strong> — зразок</span><span><strong>Бордовий</strong> — твоя побудова</span></p><div class="lab-controls" id="controls-b"></div><p><strong>Експеримент.</strong> Наклади трикутники, зміни лише один параметр і подивись, яка вершина змістилася. Поверни початкове значення. Повтори з іншим параметром.</p><div class="lab-actions"><button type="button" data-overlay="b" aria-pressed="false">Накласти трикутники</button><button type="button" data-reset="b">Скинути параметри</button></div><output id="match-b" aria-live="polite"></output><p class="note"><strong>Досліди.</strong> Якщо сумістити відповідні сторони й промені, що визначає місце третьої вершини? Чи потрібно вимірювати довжини AC і BC, щоб зробити висновок?</p><details><summary>Звірити висновок</summary><p>Промені перетинаються в одній точці. Її положення вже визначено стороною та двома кутами при її кінцях.</p></details></section>
+<section id="lab-a"><h2>Лабораторія А. Дві сторони і кут</h2><p>На двох аркушах побудуй трикутники за даними <strong>AB = 5 см, AC = 3 см, ∠BAC = 60°</strong>. Почни другий рисунок з променя, спрямованого в інший бік. Побудуй або порівняй із напарником.</p><svg id="a" viewBox="0 0 400 194" role="img" aria-label="Два трикутники з двома рівними сторонами й рівним кутом між ними"></svg><p class="triangle-key"><span><strong>Синій</strong> — зразок ABC</span><span><strong>Бордовий</strong> — рухомий KLM</span></p><div class="lab-controls" id="controls-a"></div><p><strong>Експеримент.</strong> Наклади трикутники, зміни лише один параметр і подивись, яка вершина змістилася. Поверни початкове значення. Повтори з іншим параметром.</p><div class="lab-actions"><button type="button" data-overlay="a" aria-pressed="false">Накласти трикутники</button><button type="button" data-reset="a">Скинути параметри</button></div><output id="match-a" aria-live="polite"></output><p class="note"><strong>Досліди.</strong> Сумісти відповідні вершини кута й промені. Чи можуть точки на променях опинитися в різних місцях, якщо відстані від вершини однакові? Запиши висновок одним реченням.</p><details><summary>Звірити висновок</summary><p>На кожному промені задана відстань від вершини визначає одну точку. Тому відповідні вершини збігаються, а разом з ними й трикутники.</p></details></section>
+<section id="lab-b"><h2>Лабораторія Б. Сторона і два кути</h2><p>Побудуй <strong>AB = 6 см</strong>. По один бік від прямої AB проведи з A промінь під кутом <strong>45° до AB</strong>, а з B — промінь під кутом <strong>60° до BA</strong>. Познач їхній перетин C. Повтори з іншим положенням відрізка.</p><svg id="b" viewBox="0 0 400 194" role="img" aria-label="Два трикутники з рівною стороною й двома рівними прилеглими кутами"></svg><p class="triangle-key"><span><strong>Синій</strong> — зразок ABC</span><span><strong>Бордовий</strong> — рухомий KLM</span></p><div class="lab-controls" id="controls-b"></div><p><strong>Експеримент.</strong> Наклади трикутники, зміни лише один параметр і подивись, яка вершина змістилася. Поверни початкове значення. Повтори з іншим параметром.</p><div class="lab-actions"><button type="button" data-overlay="b" aria-pressed="false">Накласти трикутники</button><button type="button" data-reset="b">Скинути параметри</button></div><output id="match-b" aria-live="polite"></output><p class="note"><strong>Досліди.</strong> Якщо сумістити відповідні сторони й промені, що визначає місце третьої вершини? Чи потрібно вимірювати довжини AC і BC, щоб зробити висновок?</p><details><summary>Звірити висновок</summary><p>Промені перетинаються в одній точці. Її положення вже визначено стороною та двома кутами при її кінцях.</p></details></section>
 <section id="notes"><h2>Конспект у зошит</h2><ol><li>Запиши тему: «Перша та друга ознаки рівності трикутників».</li><li><strong>Перша ознака.</strong> Якщо дві сторони й кут <strong>між ними</strong> одного трикутника відповідно дорівнюють двом сторонам і куту <strong>між ними</strong> другого трикутника, то такі трикутники рівні.</li><li><strong>Друга ознака.</strong> Якщо сторона і два <strong>прилеглі до неї кути</strong> одного трикутника відповідно дорівнюють стороні й двом <strong>прилеглим до неї кутам</strong> другого трикутника, то такі трикутники рівні.</li><li>Перемалюй по одному трикутнику з кожної лабораторії. У першому познач дві сторони й кут між ними, у другому — сторону й кути на її кінцях.</li></ol></section>
 <section id="cases"><h2>Досьє. Вибери ознаку та доведи</h2><p>Спочатку розв’яжи в зошиті. Для кожного досьє запиши, які елементи відповідають один одному. Далі перевір свій вердикт.</p><form id="quiz"></form>
-<div class="note"><h3>Пастка. Чому «дві сторони й будь-який кут» не працює?</h3><p>На рисунку відрізок AB спільний, а BC₁ і BC₂ — радіуси одного кола. Кут при A однаковий. Порівняй AC₁ і AC₂. Чи рівні трикутники ABC₁ і ABC₂?</p><svg viewBox="0 0 360 170" role="img" aria-label="Коло з центром B перетинає промінь з A у двох точках C₁ і C₂"><path d="M50 135H325 M50 135L180 85L213.2 135 M180 85L146.8 135" class="solid"/><circle cx="180" cy="85" r="60" class="dash"/><text x="35" y="153">A</text><text x="174" y="79">B</text><text x="134" y="155">C₁</text><text x="211" y="155">C₂</text></svg><details><summary>Перевірити пояснення</summary><p>AC₁ і AC₂ різної довжини. Рівні сторони AB та BC₁ (або BC₂) утворюють кут при B, тоді як задано кут при A. Тому перша ознака тут не застосовується.</p></details></div>
+<div class="note"><h3>Пастка. Де може бути третя вершина?</h3>
+<p><strong>1. Зафіксуй одну сторону й кут.</strong> Відрізок AB і кут при A вже задані. Точка C має лежати на горизонтальному промені з A.</p>
+<p><strong>2. Зафіксуй другу сторону.</strong> Точка C має бути на заданій відстані від B. Пунктирне коло показує всі точки на цій відстані. Знайди, де воно перетинає промінь.</p>
+<svg viewBox="0 0 360 180" role="img" aria-label="Інтерактивний рисунок: коло навколо B перетинає промінь з A в точках C₁ та C₂">
+<path d="M50 135H325l-8-4m8 4-8 4 M50 135L180 85" class="solid"/><circle cx="180" cy="85" r="60" class="dash"/>
+<path d="M81 135A31 31 0 0 0 79 124" class="solid"/>
+<path id="trap-one" d="M50 135L180 85L146.83 135Z" class="blue"><title>Трикутник ABC₁</title></path>
+<path id="trap-two" d="M50 135L180 85L213.17 135Z" class="red" visibility="hidden"><title>Трикутник ABC₂</title></path>
+<circle cx="146.83" cy="135" r="4" fill="#19627c"/><circle cx="213.17" cy="135" r="4" fill="#a24532"/>
+<text x="34" y="156">A</text><text x="174" y="79">B</text><text x="132" y="157">C₁</text><text x="210" y="157">C₂</text><text x="270" y="157">промінь</text>
+</svg>
+<div class="lab-actions" aria-label="Порівняти побудови"><button type="button" data-trap="one" aria-pressed="true">Показати ABC₁</button><button type="button" data-trap="two" aria-pressed="false">Показати ABC₂</button><button type="button" data-trap="both" aria-pressed="false">Порівняти обидва</button></div>
+<output id="trap-feedback" aria-live="polite">У першій побудові третя вершина — ближня точка C₁.</output>
+<p><strong>3. Запиши висновок.</strong> Перемкнись між двома побудовами. Які дві сторони й який кут мають ті самі розміри? Яка сторона змінилася?</p>
+<details><summary>Перевірити пояснення</summary><p>AB — спільна сторона. BC₁ = BC₂, бо це радіуси одного кола. Кути при A однакові, бо C₁ і C₂ лежать на одному промені з A. Але AC₁ коротша за AC₂, тому трикутники різні. Задані сторони сходяться в B, а заданий кут лежить при A. Для першої ознаки потрібен кут при B, між відомими сторонами.</p></details></div>
 <div class="note"><h3>Повний доказ у зошиті</h3><p>Точки B і D лежать по різні боки від прямої AC. Відомо, що AB = AD, ∠BAC = ∠DAC і BC = 7 см. Доведи, що △ABC = △ADC, і знайди DC. За потреби зроби рисунок.</p><form id="proof"><p><strong>Збери доказ.</strong> Вибери спільну сторону, ознаку й висновок, а тоді запиши повний доказ у зошит.</p>
 <label class="proof-row">Яка сторона спільна?<select required id="proof-side"><option value="">Обери</option><option>AB</option><option>AC</option><option>BC</option></select></label>
 <label class="proof-row">Чому трикутники рівні?<select required id="proof-rule"><option value="">Обери</option><option value="1">Дві сторони і кут між ними</option><option value="2">Сторона і два прилеглі кути</option></select></label>
@@ -21,7 +35,7 @@ const namespace = 'http://www.w3.org/2000/svg';
 const labs = {
   a: {
     values:[5,3,60],
-    fields:[['AB, см',3,7],['AC, см',2,5],['∠BAC, °',35,85]],
+    fields:[['KL, см',3,7],['KM, см',2,5],['∠LKM, °',35,85]],
     vertices([ab,ac,angle]){
       const r=angle*Math.PI/180;
       return [[0,0],[ab*17,0],[ac*17*Math.cos(r),-ac*17*Math.sin(r)]];
@@ -29,7 +43,7 @@ const labs = {
   },
   b: {
     values:[6,45,60],
-    fields:[['AB, см',3,7],['∠A, °',30,65],['∠B, °',30,65]],
+    fields:[['KL, см',3,7],['∠K, °',30,65],['∠L, °',30,65]],
     vertices([ab,a,b]){
       const base=ab*17;
       const ta=Math.tan(a*Math.PI/180),tb=Math.tan(b*Math.PI/180);
@@ -62,7 +76,7 @@ function drawLab(id, lab, values, overlay) {
   if(!overlay){out.textContent='';return;}
   const match=values.every((value,index)=>value===lab.values[index]);
   out.className=match?'ok':'bad';
-  out.textContent=match?'Відповідні вершини збігаються.':'Вершина L або M змістилася. Яку величину ти змінив або змінила?';
+  out.textContent=match?'Відповідні вершини збігаються.':'Трикутники не сумістилися. Порівняй вершини B і L, C і M.';
 }
 for(const button of document.querySelectorAll('[data-overlay]')){
   const id=button.dataset.overlay,lab=labs[id];
@@ -105,6 +119,22 @@ document.getElementById('proof').addEventListener('submit',event=>{
   output.className=corrections.length?'bad':'ok';
   output.textContent=corrections.length?corrections.join(' '):'✓ Доказ зібрано. Запиши його в зошит із поясненням кожного кроку.';
 });
+for(const button of document.querySelectorAll('[data-trap]')){
+  button.addEventListener('click',()=>{
+    const mode=button.dataset.trap;
+    document.getElementById('trap-one').setAttribute('visibility',mode==='two'?'hidden':'visible');
+    document.getElementById('trap-two').setAttribute('visibility',mode==='one'?'hidden':'visible');
+    for(const choice of document.querySelectorAll('[data-trap]')){
+      choice.setAttribute('aria-pressed',String(choice===button));
+    }
+    const descriptions={
+      one:'У першій побудові третя вершина — ближня точка C₁.',
+      two:'У другій побудові третя вершина — дальша точка C₂. Вона на тій самій відстані від B.',
+      both:'Обидві точки підходять, але AC₁ коротша за AC₂. Заданих даних недостатньо для рівності трикутників.'
+    };
+    document.getElementById('trap-feedback').textContent=descriptions[mode];
+  });
+}
 const cases = [
   ['AB = MN, AC = MP, ∠BAC = ∠NMP.', '1', 'Кути між відомими сторонами. △ABC = △MNP.'],
   ['AB = KL, ∠A = ∠L, ∠B = ∠K.', '2', 'Кути при кінцях відповідних рівних сторін. △ABC = △LKM.'],

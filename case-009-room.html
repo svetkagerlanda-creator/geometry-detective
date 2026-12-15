@@ -30,12 +30,23 @@ body[data-location=priests] .scene:before{background-image:url('assets/bureau009
 body[data-location=breakers] .scene:before{background-image:url('assets/bureau009-jungle-approach.png');background-position:center 52%}
 body[data-location] .scene:after{background:linear-gradient(0deg,#110f23e8 0%,#160e2352 50%,transparent 90%),linear-gradient(90deg,#15112966,transparent 67%)}
 @media(max-width:520px){body[data-location=priests] .scene:before{background-position:50% center}body[data-location=breakers] .scene:before{background-position:54% center}}
-</style></head><body><main><header class="scene"><span class="eyebrow">Пригоди в Алгебраїтії · Алгебра</span><h1 id="scene-title">Скарб храму</h1><p id="scene-description">Стародавні жерці бережуть скарб. Знищувачі проклять шукають шлях до сейфа.</p></header>
+.notebook{background:#fff0cd;color:#2d2331;border-color:#d8ac68}.notebook h2{color:#633451;font-size:clamp(24px,4vw,34px)}.notebook .eyebrow{color:#703d32}.notebook ol{padding-inline-start:1.45em;margin:.5em 0}.notebook li+li{margin-top:.3em}.notebook .example{font-size:1.12em;margin:.55em 0 0}</style></head><body><main><header class="scene"><span class="eyebrow">Пригоди в Алгебраїтії · Алгебра</span><h1 id="scene-title">Скарб храму</h1><p id="scene-description">Стародавні жерці бережуть скарб. Знищувачі проклять шукають шлях до сейфа.</p></header>
 <section id="entry" class="panel">
 <h2 id="entry-title">Вхід до кімнати</h2>
 <form id="join" class="entry"><label>Код кімнати<input id="code" required maxlength="8" pattern="[A-Fa-f0-9]{8}" autocapitalize="characters" autocomplete="off"></label><label>Ім’я або псевдонім<input id="nick" maxlength="24" required autocomplete="off"></label><button>Увійти</button></form>
 <div id="host-entry" hidden><p>Відкрий цей екран на проєкторі. Учні приєднаються зі своїх телефонів.</p><button id="create">Створити кімнату</button></div>
 <p id="projector-link"><a href="?host=1">Відкрити екран учителя</a></p>
+</section>
+<section id="notebook" class="panel notebook" aria-labelledby="notes-title" hidden>
+<span class="eyebrow">Запиши в зошит</span>
+<h2 id="notes-title">Винесення спільного множника за дужки</h2>
+<ol>
+<li>Знайди <strong>НСД модулів числових коефіцієнтів</strong>.</li>
+<li>Візьми <strong>змінні, які є в кожному члені</strong>, у найменших степенях.</li>
+<li>Поділи кожен член на спільний множник і запиши <strong>частки з їхніми знаками</strong> у дужках.</li>
+<li>Перевір результат розкриттям дужок.</li>
+</ol>
+<p class="example"><strong>Приклад.</strong> 6x² − 9x = 3x(2x − 3)</p>
 </section>
 <section id="projector" hidden><div class="panel"><span class="eyebrow">Код кімнати</span><div id="room-code" class="code"></div><p class="line" id="invite"></p><div class="actions"><button id="copy" class="secondary">Скопіювати посилання</button><button id="start">Провести жеребкування</button><button id="next" hidden>Наступний раунд</button><button id="close" class="secondary">Закрити кімнату</button></div><p id="host-hint"></p></div><div id="lobby" class="panel"><h2>Учасники</h2><ul id="lobby-list" class="roster"></ul></div><div id="teams" class="teams" hidden></div></section>
 <section id="student" class="panel card" hidden><span class="eyebrow" id="student-round"></span><h2 id="student-team"></h2><p id="student-name"></p><div id="student-profile" class="character-profile" hidden><div id="student-portrait" class="portrait" role="img"></div><div><span class="eyebrow">Твій персонаж</span><p id="character-name" class="character-name"></p><p id="character-fact" class="fact"></p></div></div><h3 id="student-role" class="role"></h3><p id="student-duty"></p><button id="ready" hidden>Мій крок готовий</button></section>
@@ -101,6 +112,7 @@ function showLocation(team){
   el('scene-description').textContent=place?.description||'Стародавні жерці бережуть скарб. Знищувачі проклять шукають шлях до сейфа.';
 }
 function render(state){
+ el('notebook').hidden=state.closed||!state.round;
  showLocation(!state.host&&!state.closed&&state.round>0?state.me?.team:null);
  document.body.toggleAttribute('data-live',!state.closed);
  el('deck').hidden=!hostMode||!state.closed;
@@ -164,6 +176,7 @@ async function sync(action,extra={}){
    if(action==='state'&&data.error&&/Кімнату не знайдено|Спочатку увійди/.test(data.error)){
     sessionStorage.removeItem(savedKey);session=null;roomState=null;
     showLocation(null);
+    el('notebook').hidden=true;
     el('student').hidden=el('projector').hidden=true;el('entry').hidden=false;
    }
    return;

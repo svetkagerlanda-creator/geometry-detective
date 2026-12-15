@@ -67,6 +67,9 @@ body[data-finale] .scene{display:none}
 .finale p{max-width:46ch;margin:.15em 0}
 .finale .prize{margin:10px 0;padding:14px 18px;border:1px solid #eec67d;border-radius:12px;background:#281b13e8;color:#ffe3a2;font-size:clamp(20px,3vw,34px)}
 .finale .prize span{display:block;font-size:.65em;color:#fff2d7;margin-bottom:3px}
+.rehearsal-bar{margin:0 0 12px;padding:12px 15px;border:1px solid #bd9a63;border-radius:12px;background:#261f32}
+.rehearsal-bar p{margin:.25em 0}.rehearsal-bar button{margin-top:8px}
+body[data-rehearsal] #projector>.panel,body[data-rehearsal] #copy,body[data-rehearsal] #start,body[data-rehearsal] #finish,body[data-rehearsal] #close,body[data-rehearsal] #seal-controls,body[data-rehearsal] #ready,body[data-rehearsal] #notebook-done{display:none!important}
 </style></head><body><main><header class="scene"><span class="eyebrow">Пригоди в Алгебраїтії · Алгебра</span><h1 id="scene-title">Скарб храму</h1><p id="scene-description">Стародавні жерці бережуть скарб. Знищувачі проклять шукають шлях до сейфа.</p><aside id="character-badge" class="character-badge" aria-label="Твоя картка персонажа" hidden><div id="badge-portrait" class="portrait" aria-hidden="true"></div><div><strong id="badge-character"></strong><span id="badge-student"></span></div></aside></header>
 <section id="finale" class="panel finale" hidden aria-labelledby="final-title">
 <p class="eyebrow">Фінал пригод в Алгебраїтії</p>
@@ -76,6 +79,7 @@ body[data-finale] .scene{display:none}
 <div id="final-prize" class="prize" hidden><span>Приз переможців</span><strong>Цього тижня — без домашнього завдання з алгебри!</strong></div>
 <p id="final-score" class="muted"></p>
 </section>
+<section id="rehearsal-bar" class="rehearsal-bar" hidden><p id="rehearsal-caption" role="status"></p><button id="rehearsal-start" hidden>Запустити репетицію 3 × 3</button></section>
 <section id="entry" class="panel">
 <h2 id="entry-title">Вхід до кімнати</h2>
 <form id="join" class="entry"><label>Код кімнати<input id="code" required maxlength="8" pattern="[A-Fa-f0-9]{8}" autocapitalize="characters" autocomplete="off"></label><label>Ім’я або псевдонім<input id="nick" maxlength="24" required autocomplete="off"></label><button>Увійти</button></form>
@@ -511,8 +515,64 @@ el('finish').onclick=()=>{if(confirm('Завершити урок і оголо�
 el('ready').onclick=()=>sync('ready',{expected_round:roomState?.round});
 el('close').onclick=()=>{if(confirm('Закрити кімнату й прибрати її список учасників?'))sync('close')};
 el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(invite(roomState.code));message('Посилання скопійовано.')}catch{message('Виділи й скопіюй адресу над кнопками.')}};
+
+const rehearsalView=url.searchParams.get('rehearsal');
+function startRehearsal(view){
+ session=null;
+ const host=view==='teacher';
+ const key='algebraitia-rehearsal:'+url.searchParams.get('run');
+ const bank=[["4a + 12",["НСД","4"],["Перший доданок","a"],["Другий доданок","3"]],["15x − 10",["НСД","5"],["Перший доданок","3x"],["Другий доданок","−2"]],["8x² + 12x",["НСД","4"],["Буквена частина","x"],["Перший доданок","2x"],["Другий доданок","3"]],["9y⁴ + 6y³",["НСД","3"],["Буквена частина","y³"],["Перший доданок","3y"],["Другий доданок","2"]]];
+ const members=Object.entries({priests:['Марійка','Артем','Олена'],breakers:['Назар','Софія','Данило']}).flatMap(([team,names])=>names.map((nick,slot)=>({team,nick,slot,id:team+slot})));
+ const arriving=[members[0],members[3],members[1],members[4],members[2],members[5]];
+ const moments={priests:[[43,46,51],[55,62,90]],breakers:[[47,50,56],[60,63,66],[69,71,73,76],[79,81,84,87]]};
+ const captions=[[0,'Учні заходять до тестової кімнати.'],[9,'Жеребкування. Кожен учень отримує картку персонажа.'],[16,'Учні відкривають і записують конспект.'],[29,'Перші учні чекають свої команди.'],[41,'Жерці стартували. Дослідники ще збираються.'],[45,'Обидві команди працюють. Слідкуй за спільними відповідями.'],[50,'У дослідників помилка в одному полі. Команда допомагає з виправленням.'],[56,'Дослідники виправили відповідь і відкрили першу печатку.'],[66,'Дослідники відкрили другу печатку.'],[76,'Третю печатку відкрито. Залишилася одна.'],[87,'Гру завершено.']];
+ document.body.toggleAttribute('data-rehearsal',true);
+ const controls=el('rehearsal-bar');
+ const kickoff=el('rehearsal-start');
+ let lastFrame=-2;
+ function frame(){
+  const start=Number(localStorage.getItem(key));
+  const t=start?Math.min(87,Math.max(0,Math.floor((Date.now()-start)/1000))):-1;
+  if(t===lastFrame)return;
+  lastFrame=t;
+  const round=t>=9?1:0;
+  const winner=t>=87?'breakers':null;
+  const quest={sealed:t>=51?4:3,opened:[56,66,76,87].filter(time=>t>=time).length,winner,task_mode:true};
+  const people=members.map(member=>({...member,
+   ready:t>=16+member.slot*2,
+   notebook_done:t>=(member.team==='priests'?29:33)+member.slot*6
+  }));
+  const boards={};
+  for(const team of ['priests','breakers']){
+   const group=people.filter(person=>person.team===team);
+   quest[team]={ready:group.filter(person=>person.notebook_done).length,total:3};
+   if(winner||quest[team].ready!==3)continue;
+   const index=team==='priests'?quest.sealed-3:quest.opened;
+   const [expression,...parts]=bank[index];
+   boards[team]={number:index+1,prompt:expression,slots:parts.map(([label,correct],slot)=>{
+    const person=group[(slot+index)%3];
+    const visible=t>=moments[team][index][slot];
+    const wrong=team==='breakers'&&index===0&&slot===1&&t>=50&&t<56;
+    return {slot,label,owner:person.id,name:person.nick,answer:visible?(wrong?'4a':correct):null,correct:visible?!wrong:null};
+   })};
+  }
+  const state={host,round,closed:false,code:'DEMO2026',quest,team_boards:boards,me:host?null:people.find(person=>person.team===view),board:boards[view],members:round?people:arriving.slice(0,Math.max(0,t))};
+  render(state);
+  controls.hidden=Boolean(winner);
+  kickoff.hidden=!host||t>=0;
+  el('rehearsal-caption').textContent=t<0?(host?'Відкрий обидві вкладки команд і запусти репетицію.':'Очікуємо, поки вчитель запустить репетицію.'):(captions.findLast(([at])=>t>=at)?.[1]||'');
+  if(!host&&!round){el('student').hidden=true;document.body.removeAttribute('data-live');}
+ }
+ kickoff.onclick=()=>{localStorage.setItem(key,String(Date.now()));frame()};
+ window.addEventListener('storage',event=>{if(event.key===key)frame()});
+ frame();
+ setInterval(frame,250);
+}
+
 const demoTeam=url.searchParams.get('demo');
-if(demoTeam==='final' && !hostMode && !url.searchParams.has('room')){
+if(['teacher','priests','breakers'].includes(rehearsalView) && /^[a-z0-9-]{1,48}$/.test(url.searchParams.get('run')||'') && !url.searchParams.has('room')){
+ startRehearsal(rehearsalView);
+}else if(demoTeam==='final' && !hostMode && !url.searchParams.has('room')){
  const winner=url.searchParams.get('winner')==='breakers'?'breakers':'priests';
  render({host:true,demo:true,quest:{winner,sealed:5,opened:winner==='priests'?3:5}});
 }else if(!hostMode&&!url.searchParams.has('room')&&Object.hasOwn(teams,demoTeam)){

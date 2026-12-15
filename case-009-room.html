@@ -46,6 +46,8 @@ body[data-location] .scene:after{background:linear-gradient(0deg,#110f23e8 0%,#1
 .quest-wait[data-team=breakers]{--room-art:url('assets/algebraitia-expedition-tent.png');--room-position:70% 50%}
 .quest-wait[data-team]{min-height:clamp(290px,48vw,490px);display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;background:linear-gradient(0deg,#100e1be8,transparent 85%),var(--room-art) var(--room-position)/cover no-repeat;background-color:#242135}
 .quest-wait p{max-width:42ch;text-shadow:0 1px 4px #000;margin-bottom:.55em}
+.task-board{background:#231c35}.task-board[data-team=priests]{background:#183c39}.task-board .expression{font-size:clamp(22px,5vw,40px);overflow-wrap:anywhere;color:var(--gold)}
+.task-slot{border:1px solid #bca89472;border-radius:10px;padding:12px;margin:10px 0}.task-slot[data-status=wrong]{border-color:#ffb19f}.task-slot[data-status=right]{border-color:#a0dfb7}.task-slot p{margin:.25em 0}.task-slot label{display:block;font-weight:700}.task-controls{align-items:center;margin-top:8px}.task-controls input{flex:1 1 140px;min-width:0}.task-feedback{overflow-wrap:anywhere}.task-feedback[data-status=wrong]{color:#ffc0ae}.task-feedback[data-status=right]{color:#b7efc7}
 </style></head><body><main><header class="scene"><span class="eyebrow">Пригоди в Алгебраїтії · Алгебра</span><h1 id="scene-title">Скарб храму</h1><p id="scene-description">Стародавні жерці бережуть скарб. Знищувачі проклять шукають шлях до сейфа.</p><aside id="character-badge" class="character-badge" aria-label="Твоя картка персонажа" hidden><div id="badge-portrait" class="portrait" aria-hidden="true"></div><div><strong id="badge-character"></strong><span id="badge-student"></span></div></aside></header>
 <section id="entry" class="panel">
 <h2 id="entry-title">Вхід до кімнати</h2>
@@ -73,7 +75,11 @@ body[data-location] .scene:after{background:linear-gradient(0deg,#110f23e8 0%,#1
 </section>
 <section id="quest-wait" class="panel quest-wait" tabindex="-1" hidden>
 <span class="room-symbol" id="room-symbol" aria-hidden="true"></span><h2 id="waiting-title"></h2>
-<p id="waiting-status" role="status"></p><progress id="waiting-progress" class="bar" aria-label="Готовність своєї команди"></progress>
+<p id="waiting-status" role="status"></p><progress id="waiting-progress" class="bar" aria-label="Готовність своєї команди"></progress><button id="demo-start-task" hidden>Демо: уся команда готова</button>
+</section>
+<section id="task-board" class="panel task-board" aria-labelledby="task-title" hidden>
+<h2 id="task-title" tabindex="-1"></h2><p id="task-expression" class="expression"></p>
+<form id="task-form"></form>
 </section>
 <section id="quest-score" class="panel" hidden><h2>Печатки храму</h2><p id="seal-counts"></p><p id="quest-result" role="status" hidden></p></section>
 <section id="projector" hidden><div class="panel"><span class="eyebrow">Код кімнати</span><div id="room-code" class="code"></div><p class="line" id="invite"></p><div class="actions"><button id="copy" class="secondary">Скопіювати посилання</button><button id="start">Провести жеребкування</button><button id="finish" hidden>Завершити урок</button><button id="close" class="secondary">Закрити кімнату</button></div><p id="host-hint"></p><div class="actions" id="seal-controls" hidden>
@@ -89,6 +95,7 @@ const savedKey='bureau009-session-'+(hostMode?'host':url.searchParams.get('room'
 let session;
 try { session=JSON.parse(sessionStorage.getItem(savedKey))||null; } catch { session=null; }
 let roomState=null, busy=false, offline=false;
+const queuedActions=[];
 const teams={
  priests:{label:'Стародавні жерці',symbol:'☀',goal:'Захищають скарб',roles:['Хранитель чисел','Читець рун','Майстер печаток','Вартовий скарбу']},
  breakers:{label:'Знищувачі проклять',symbol:'ϟ',goal:'Зламують сейф',roles:['Дешифрувальник чисел','Мисливець за рунами','Зломник замків','Ловець помилок']}
@@ -143,15 +150,79 @@ function showLocation(team){
 function teamStarted(group) {
  return group.total>0 && group.ready===group.total;
 }
+let displayedTask=null, taskFields=[];
+function renderBoard(board, member) {
+ const panel=el('task-board');
+ panel.hidden=!board;
+ if(!board){
+  displayedTask=null;
+  taskFields=[];
+  el('task-form').replaceChildren();
+  return;
+ }
+ const key=member.team+':'+board.number;
+ if(displayedTask!==key){
+  const previous=displayedTask;
+  displayedTask=key;
+  panel.dataset.team=member.team;
+  el('task-title').textContent='Кімната '+board.number;
+  el('task-expression').textContent=board.prompt;
+  taskFields=board.slots.map(slot=>{
+   const card=textNode('div','','task-slot');
+   const title=(slot.review?'Перевірка · ':'')+slot.label;
+   const owner=textNode('p',slot.name,'muted');
+   const feedback=textNode('p','','task-feedback');
+   feedback.setAttribute('role','status');
+   let input=null;
+   if(slot.owner===member.id){
+    const label=textNode('label',title);
+    const controls=textNode('div','','actions task-controls');
+    input=document.createElement('input');
+    input.id='task-answer-'+slot.slot;
+    input.name='answer-'+slot.slot;
+    input.maxLength=120;
+    input.autocomplete='off';
+    label.htmlFor=input.id;
+    const button=textNode('button','Надіслати');
+    button.type='submit';
+    button.value=String(slot.slot);
+    input.addEventListener('keydown',event=>{
+     if(event.key==='Enter'&&!event.isComposing){
+      event.preventDefault();
+      el('task-form').requestSubmit(button);
+     }
+    });
+    controls.append(input,button);
+    card.append(label,owner,controls,feedback);
+    input.value=slot.answer??'';
+   }else{
+    card.append(textNode('strong',title),owner,feedback);
+   }
+   return {card,feedback,input};
+  });
+  el('task-form').replaceChildren(...taskFields.map(field=>field.card));
+  el('task-form').dataset.number=String(board.number);
+  if(previous!==null)el('task-title').focus();
+ }
+ for(const [index,slot] of board.slots.entries()){
+  const {card,feedback}=taskFields[index];
+  const status=slot.correct===true?'right':slot.correct===false?'wrong':'pending';
+  const caption=status==='right'?'Правильно':status==='wrong'?'Є помилка. Обговоріть цей крок і спробуйте ще раз.':'Ще немає відповіді.';
+  const line=slot.answer==null?caption:slot.answer+' · '+caption;
+  if(feedback.textContent!==line)feedback.textContent=line;
+  feedback.dataset.status=card.dataset.status=status;
+ }
+}
 function renderQuest(state) {
  const q=state.quest;
  const live=Boolean(state.round && !state.closed && q);
  const waiting=live && !state.host && Boolean(state.me?.notebook_done);
  el('notebook-done').hidden=!live || state.host || !state.me?.ready || waiting;
- el('quest-wait').hidden=!waiting;
+ el('quest-wait').hidden=!waiting || Boolean(state.board);
+ renderBoard(waiting?state.board:null,state.me);
  el('quest-score').hidden=!live || (!state.host && !waiting && !q?.winner);
  el('finish').hidden=!live || !state.host || Boolean(q?.winner);
- el('seal-controls').hidden=!live || !state.host || Boolean(q?.winner);
+ el('seal-controls').hidden=!live || !state.host || Boolean(q?.winner) || Boolean(q?.task_mode);
  if(!live)return;
  el('seal').disabled=!teamStarted(q.priests);
  el('break-seal').disabled=!teamStarted(q.breakers) || q.opened>=q.sealed;
@@ -164,7 +235,7 @@ function renderQuest(state) {
   el('quest-wait').dataset.team=team;
   el('room-symbol').textContent=priest?'🏛️':'⛺';
   el('waiting-title').textContent=priest?'Зала храму':'Намет дослідників';
-  const status=q.winner?'Урок завершено.':ready
+  const status=q.winner?'Урок завершено.':ready && q.task_mode && priest && q.sealed>=8?'Ви встановили всі п’ять додаткових печаток.':ready && !q.task_mode && !state.me?.id?.startsWith('demo-')?'Команда готова. Добірка завдань ще не додана.':ready
     ? (priest?'Уся команда готова. Починайте захищати храм!':'Уся команда готова. Починайте експедицію!'+(q.sealed===q.opened?' Щойно з’явиться печатка, її можна буде відкрити.':''))
     : 'Чекаємо, поки всі у твоїй команді запишуть конспект. Готові '+group.ready+' з '+group.total+'.';
   if(el('waiting-status').textContent!==status)el('waiting-status').textContent=status;
@@ -244,7 +315,8 @@ function render(state){
  }));
 }
 async function sync(action,extra={}){
- if(busy||!session)return;
+ if(!session)return;
+ if(busy){if(action==='answer'||action==='notebook_done')queuedActions.push([action,extra]);return;}
  busy=true;
  try{
   const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,room:session.room,credential:session.key,...extra}),signal:AbortSignal.timeout(8000)});
@@ -267,7 +339,11 @@ async function sync(action,extra={}){
   offline=false;render(data);
  }catch{
   offline=true;message('З’єднання перервалося. Спробуй ще раз. Якщо ти вже в кімнаті, табло відновиться автоматично.',true);
- }finally{busy=false;}
+ }finally{
+  busy=false;
+  const queued=queuedActions.shift();
+  if(queued)sync(...queued);
+ }
 }
 el('create').onclick=()=>{
  if(busy)return;
@@ -283,6 +359,16 @@ el('join').onsubmit=event=>{
 };
 el('start').onclick=()=>sync('start');
 el('notebook-done').onclick=()=>sync('notebook_done');
+let sendPart=data=>sync('answer',data);
+el('task-form').onsubmit=event=>{
+ event.preventDefault();
+ if(!event.submitter)return;
+ const slot=Number(event.submitter.value);
+ const input=el('task-answer-'+slot);
+ const answer=input.value.trim();
+ if(!answer){input.focus();return;}
+ sendPart({task_number:Number(el('task-form').dataset.number),field_slot:slot,answer});
+};
 el('seal').onclick=()=>sync('seal',{expected_round:roomState.quest.sealed+1});
 el('break-seal').onclick=()=>sync('break_seal',{expected_round:roomState.quest.opened+1});
 el('finish').onclick=()=>{if(confirm('Завершити урок і оголосити переможців?'))sync('finish')};
@@ -291,11 +377,36 @@ el('close').onclick=()=>{if(confirm('Закрити кімнату й прибр
 el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(invite(roomState.code));message('Посилання скопійовано.')}catch{message('Виділи й скопіюй адресу над кнопками.')}};
 const demoTeam=url.searchParams.get('demo');
 if(!hostMode&&!url.searchParams.has('room')&&Object.hasOwn(teams,demoTeam)){
- const demo={host:false,round:1,closed:false,quest:{priests:{ready:0,total:2},breakers:{ready:0,total:2},sealed:3,opened:0,winner:null},me:{nick:demoTeam==='priests'?'Тестова учениця Марійка':'Тестовий учень Назар',team:demoTeam,slot:0,ready:false}};
+ const demo={host:false,round:1,closed:false,quest:{priests:{ready:0,total:2},breakers:{ready:0,total:2},sealed:3,opened:0,winner:null},me:{id:'demo-student',nick:demoTeam==='priests'?'Тестова учениця Марійка':'Тестовий учень Назар',team:demoTeam,slot:0,ready:false}};
  render(demo);
  message('Демонстраційний перегляд. Готовність змінюється тільки в цій вкладці.');
  el('ready').onclick=()=>{demo.me.ready=true;render(demo)};
- el('notebook-done').onclick=()=>{demo.me.notebook_done=true;demo.quest[demoTeam].ready=1;render(demo)};
+ el('notebook-done').onclick=()=>{demo.me.notebook_done=true;demo.quest[demoTeam].ready=1;el('demo-start-task').hidden=false;render(demo)};
+ const samples=[
+  {prompt:'Винесіть спільний множник: 6x² − 9x',parts:[['НСД коефіцієнтів','3'],['Спільна буквена частина','x'],['Другий член після ділення','-3']]},
+  {prompt:'Винесіть спільний множник: 8y³ + 12y²',parts:[['НСД коефіцієнтів','4'],['Спільна буквена частина','y^2'],['Другий член після ділення','3']]}
+ ];
+ function showSample(number){
+  const sample=samples[number-1];
+  demo.board=sample?{number,prompt:sample.prompt,slots:sample.parts.map(([label,example],slot)=>({
+   slot,label,owner:slot===1?'demo-partner':'demo-student',name:slot===1?'Олена':demo.me.nick,
+   answer:slot===1?example:null,correct:slot===1?true:null
+  }))}:null;
+  if(!sample){message('Демо пройдено.');el('demo-start-task').hidden=true;}
+  render(demo);
+ }
+ el('demo-start-task').onclick=()=>{demo.quest[demoTeam].ready=2;showSample(1)};
+ sendPart=({task_number,field_slot,answer})=>{
+  const slot=demo.board.slots[field_slot];
+  if(task_number!==demo.board.number||slot.owner!==demo.me.id)return;
+  slot.answer=answer;
+  slot.correct=answer.replace(/\s/g,'').replace('−','-')===samples[task_number-1].parts[field_slot][1];
+  if(demo.board.slots.every(field=>field.correct)){
+   if(demoTeam==='priests')demo.quest.sealed++;
+   else demo.quest.opened++;
+   showSample(task_number+1);
+  }else render(demo);
+ };
 }else if(session?.room)sync('state');
 setInterval(()=>{if(roomState&&!roomState.closed&&!document.hidden)sync('state');},2800);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&roomState&&!roomState.closed)sync('state')});

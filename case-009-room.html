@@ -20,7 +20,17 @@ button,a.action{background:linear-gradient(150deg,#ffdc8d,#dea55f);border-color:
 @media(max-width:520px){.scene:before{background-position:61% center}.scene:after{background:linear-gradient(0deg,#151127f2,#24163240)}}
 
 .character-profile{display:grid;grid-template-columns:minmax(112px,175px) 1fr;gap:18px;align-items:start;margin:14px 0}.character-profile p{margin:.3em 0}.portrait{width:100%;aspect-ratio:var(--portrait-ratio,1);background-image:var(--atlas);background-size:500% 400%;background-position:var(--portrait-x) var(--portrait-y);border:2px solid #dcaf68;border-radius:12px;background-color:#362442;box-shadow:0 5px 14px #1009237f}.portrait[data-team=priests]{--atlas:url('assets/bureau009-priests.png');--portrait-ratio:1}.portrait[data-team=breakers]{--atlas:url('assets/bureau009-breakers.png');--portrait-ratio:1}.character-name{color:#ffe4aa;font:700 clamp(31px,5vw,52px)/1 "Cormorant Garamond",Georgia,serif;overflow-wrap:anywhere}.fact{font-size:.9em;border-left:2px solid #e4be79;padding-left:10px}.character-profile .eyebrow{font-size:.68em}.deck summary{cursor:pointer;font-weight:700}.deck h3{margin:16px 0 10px}.deck-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,155px),1fr));gap:12px}.deck-card{padding:10px;border:1px solid #977897;border-radius:10px;background:#302444}.deck-card[data-team=priests]{background:#19443f}.deck-card p{margin:.4em 0;font-size:.74em}.deck-card h4{margin:.5em 0;font-size:.9em}.deck[hidden]{display:none}@media(max-width:440px){.character-profile{grid-template-columns:minmax(85px,110px) 1fr;gap:12px}}
-</style></head><body><main><header class="scene"><span class="eyebrow">Пригоди в Алгебраїтії · Алгебра</span><h1>Скарб храму</h1><p>Стародавні жерці бережуть скарб. Знищувачі проклять шукають шлях до сейфа.</p></header>
+
+body[data-location=priests]{--location-art:url('assets/bureau009-inner-temple.png');--location-shade:#102521}
+body[data-location=breakers]{--location-art:url('assets/bureau009-jungle-approach.png');--location-shade:#211736}
+body[data-location]{background:linear-gradient(180deg,#1311229c,var(--location-shade) 95%),var(--location-art) center top/cover no-repeat,var(--location-shade)}
+body[data-location] .scene{min-height:clamp(210px,32vw,390px);padding-block:clamp(18px,4vw,42px)}
+body[data-location] .scene p{display:block}
+body[data-location=priests] .scene:before{background-image:url('assets/bureau009-inner-temple.png');background-position:center 55%}
+body[data-location=breakers] .scene:before{background-image:url('assets/bureau009-jungle-approach.png');background-position:center 52%}
+body[data-location] .scene:after{background:linear-gradient(0deg,#110f23e8 0%,#160e2352 50%,transparent 90%),linear-gradient(90deg,#15112966,transparent 67%)}
+@media(max-width:520px){body[data-location=priests] .scene:before{background-position:50% center}body[data-location=breakers] .scene:before{background-position:54% center}}
+</style></head><body><main><header class="scene"><span class="eyebrow">Пригоди в Алгебраїтії · Алгебра</span><h1 id="scene-title">Скарб храму</h1><p id="scene-description">Стародавні жерці бережуть скарб. Знищувачі проклять шукають шлях до сейфа.</p></header>
 <section id="entry" class="panel">
 <h2 id="entry-title">Вхід до кімнати</h2>
 <form id="join" class="entry"><label>Код кімнати<input id="code" required maxlength="8" pattern="[A-Fa-f0-9]{8}" autocapitalize="characters" autocomplete="off"></label><label>Ім’я або псевдонім<input id="nick" maxlength="24" required autocomplete="off"></label><button>Увійти</button></form>
@@ -79,7 +89,19 @@ el('code').value=(url.searchParams.get('room')||'').toUpperCase();
 function message(text,error=false){el('status').textContent=text;el('status').classList.toggle('error',error)}
 function invite(code){const link=new URL(location.pathname,location.origin);link.searchParams.set('room',code);return link.href}
 function textNode(tag,text,cls){const node=document.createElement(tag);node.textContent=text;if(cls)node.className=cls;return node}
+const locations={
+  priests:{title:'Внутрішня зала храму',description:'Ви всередині храму. Ваше завдання — захистити скарб.'},
+  breakers:{title:'Джунглі перед храмом',description:'Ви біля храму. Попереду захований у джунглях вхід.'}
+};
+function showLocation(team){
+  const place=locations[team];
+  if(place) document.body.dataset.location=team;
+  else document.body.removeAttribute('data-location');
+  el('scene-title').textContent=place?.title||'Скарб храму';
+  el('scene-description').textContent=place?.description||'Стародавні жерці бережуть скарб. Знищувачі проклять шукають шлях до сейфа.';
+}
 function render(state){
+ showLocation(!state.host&&!state.closed&&state.round>0?state.me?.team:null);
  document.body.toggleAttribute('data-live',!state.closed);
  el('deck').hidden=!hostMode||!state.closed;
  if(state.closed){
@@ -141,6 +163,7 @@ async function sync(action,extra={}){
    message(data.error||'Не вдалося з’єднатися з кімнатою.',true);
    if(action==='state'&&data.error&&/Кімнату не знайдено|Спочатку увійди/.test(data.error)){
     sessionStorage.removeItem(savedKey);session=null;roomState=null;
+    showLocation(null);
     el('student').hidden=el('projector').hidden=true;el('entry').hidden=false;
    }
    return;

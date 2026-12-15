@@ -87,7 +87,7 @@ body[data-location] .scene:after{background:linear-gradient(0deg,#110f23e8 0%,#1
 </section>
 <div id="seal-alert" class="seal-alert" role="alert" hidden></div>
 <section id="task-board" class="panel task-board" aria-labelledby="task-title" hidden>
-<h2 id="task-title" tabindex="-1"></h2><div id="room-art" class="room-art"><span id="room-art-label" class="room-art-label"></span></div><button id="demo-open-seal" class="secondary" hidden>Демо: дослідники відкрили печатку</button><p id="task-expression" class="expression"></p>
+<h2 id="task-title" tabindex="-1"></h2><div id="room-art" class="room-art"><span id="room-art-label" class="room-art-label"></span></div><button id="demo-seal-event" class="secondary" hidden>Демо: дослідники відкрили печатку</button><p id="task-expression" class="expression"></p>
 <form id="task-form"></form>
 </section>
 <section id="quest-score" class="panel" hidden><h2>Печатки храму</h2><p id="seal-counts"></p><p id="quest-result" role="status" hidden></p></section>
@@ -162,10 +162,18 @@ function teamStarted(group) {
 const roomNames=['Бурштинова брама','Затоплена зала','Кришталевий склеп','Зала коріння','Вогняне святилище','Синя обсерваторія','Місячна скарбниця','Золота тронна зала'];
 let displayedTask=null, taskFields=[];
 function renderSealAlert(state) {
- const opened=state.quest?.opened??0;
+ const {opened=0,sealed=0} = state.quest??{};
+ const team=state.me?.team;
  const alert=el('seal-alert');
- alert.hidden=!(state.me?.team==='priests' && opened>0 && !state.closed);
- const message=alert.hidden?'':'Замок відкрито! Дослідники зняли печатку №'+opened+'. Відкрито печаток: '+opened+'.';
+ let message='';
+ if(!state.closed && state.round){
+  if(team==='priests' && opened>0){
+   message='Печатку відкрито! Дослідники відкрили печатку №'+opened+'.';
+  }else if(team==='breakers' && sealed>3){
+   message='Печатку закрито! Жерці закрили печатку №'+sealed+'.';
+  }
+ }
+ alert.hidden=!message;
  if(alert.textContent!==message)alert.textContent=message;
 }
 function hostTask(board,group,q,team){
@@ -440,10 +448,15 @@ if(!hostMode&&!url.searchParams.has('room')&&Object.hasOwn(teams,demoTeam)){
  }
  el('demo-start-task').onclick=()=>{
   demo.quest[demoTeam].ready=2;
-  el('demo-open-seal').hidden=demoTeam!=='priests';
+  el('demo-seal-event').hidden=false;
+  el('demo-seal-event').textContent=demoTeam==='priests'?'Демо: дослідники відкрили печатку':'Демо: жерці закрили печатку';
   showSample(1);
  };
- el('demo-open-seal').onclick=()=>{if(demo.quest.opened<demo.quest.sealed){demo.quest.opened++;render(demo)}};
+ el('demo-seal-event').onclick=()=>{
+  if(demoTeam==='breakers' && demo.quest.sealed<8)demo.quest.sealed++;
+  else if(demoTeam==='priests' && demo.quest.opened<demo.quest.sealed)demo.quest.opened++;
+  render(demo);
+ };
  sendPart=({task_number,field_slot,answer})=>{
   const slot=demo.board.slots[field_slot];
   if(task_number!==demo.board.number||slot.owner!==demo.me.id)return;

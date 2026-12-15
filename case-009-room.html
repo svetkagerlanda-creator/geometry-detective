@@ -46,7 +46,9 @@ body[data-location] .scene:after{background:linear-gradient(0deg,#110f23e8 0%,#1
 .quest-wait[data-team=breakers]{--room-art:url('assets/algebraitia-expedition-tent.png');--room-position:70% 50%}
 .quest-wait[data-team]{min-height:clamp(290px,48vw,490px);display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;background:linear-gradient(0deg,#100e1be8,transparent 85%),var(--room-art) var(--room-position)/cover no-repeat;background-color:#242135}
 .quest-wait p{max-width:42ch;text-shadow:0 1px 4px #000;margin-bottom:.55em}
-.task-board{background:#231c35}.task-board[data-team=priests]{background:#183c39}.task-board .expression{font-size:clamp(22px,5vw,40px);overflow-wrap:anywhere;color:var(--gold)}
+.task-board{background:#231c35}.task-board[data-team=priests]{background:#183c39}.task-instruction{margin:16px 0 6px;font-size:clamp(.9rem,2vw,1.1rem);color:#fff0d4}
+.expression{display:flex;flex-wrap:wrap;align-items:baseline;gap:.12em .25em;margin:0 0 16px;padding:10px 12px;border:1px solid #d4ab686b;border-radius:10px;background:#15122580;color:#ffe2a0;font-size:clamp(1.22rem,4.6vw,2.05rem);font-weight:700;line-height:1.35}
+.expression span{white-space:nowrap}.host-task .expression{font-size:clamp(1rem,2.5vw,1.45rem)}
 .task-slot{border:1px solid #bca89472;border-radius:10px;padding:12px;margin:10px 0}.task-slot[data-status=wrong]{border-color:#ffb19f}.task-slot[data-status=right]{border-color:#a0dfb7}.task-slot p{margin:.25em 0}.task-slot label{display:block;font-weight:700}.task-controls{align-items:center;margin-top:8px}.task-controls input{flex:1 1 140px;min-width:0}.task-feedback{overflow-wrap:anywhere}.task-feedback[data-status=wrong]{color:#ffc0ae}.task-feedback[data-status=right]{color:#b7efc7}
 
 .room-art{position:relative;width:min(100%,305px);aspect-ratio:1;margin:12px auto;overflow:hidden;border:1px solid #dbb677;border-radius:14px;background:url('assets/algebraitia-eight-rooms.png') var(--room-x,0%) var(--room-y,0%)/400% 200% no-repeat #282139}
@@ -110,7 +112,7 @@ body[data-finale] .scene{display:none}
 </section>
 <div id="seal-alert" class="seal-alert" role="alert" hidden></div>
 <section id="task-board" class="panel task-board" aria-labelledby="task-title" hidden>
-<h2 id="task-title" tabindex="-1"></h2><div id="room-art" class="room-art"><span id="room-art-label" class="room-art-label"></span></div><button id="demo-seal-event" class="secondary" hidden>Демо: дослідники відкрили печатку</button><p id="task-expression" class="expression"></p>
+<h2 id="task-title" tabindex="-1"></h2><div id="room-art" class="room-art"><span id="room-art-label" class="room-art-label"></span></div><button id="demo-seal-event" class="secondary" hidden>Демо: дослідники відкрили печатку</button><p class="task-instruction">Винесіть найбільший спільний одночлен за дужки.</p><p id="task-expression" class="expression"></p>
 <form id="task-form"></form>
 </section>
 <section id="quest-score" class="panel" hidden><h2>Печатки храму</h2><p id="seal-counts"></p></section>
@@ -199,6 +201,11 @@ function renderSealAlert(state) {
  alert.hidden=!message;
  if(alert.textContent!==message)alert.textContent=message;
 }
+function showExpression(node,prompt){
+ const expression=prompt.replace(/^Винесіть[^.:]*[.:]\s*/u,'');
+ const terms=expression.split(/\s+(?=[+−-]\s)/u);
+ node.replaceChildren(...terms.map(term=>textNode('span',term)));
+}
 function hostTask(board,group,q,team){
  const panel=textNode('section','','host-task');
  if(!board){
@@ -206,7 +213,9 @@ function hostTask(board,group,q,team){
   panel.append(textNode('p',status));
   return panel;
  }
- panel.append(textNode('h3','Кімната '+board.number+' · '+roomNames[board.number-1]),textNode('p',board.prompt));
+ const expression=textNode('p','','expression');
+ showExpression(expression,board.prompt);
+ panel.append(textNode('h3','Кімната '+board.number+' · '+roomNames[board.number-1]),expression);
  const list=textNode('ul','','roster');
  for(const field of board.slots){
   const status=field.correct===true?'right':field.correct===false?'wrong':'pending';
@@ -239,7 +248,7 @@ function renderBoard(board, member) {
   art.style.setProperty('--room-y', Math.floor(roomIndex/4)*100+'%');
   art.toggleAttribute('data-closed',member.team==='priests');
   el('room-art-label').textContent=member.team==='priests'?'Брама запечатана':'Брама відкрита';
-  el('task-expression').textContent=board.prompt;
+  showExpression(el('task-expression'),board.prompt);
   taskFields=board.slots.map(slot=>{
    const card=textNode('div','','task-slot');
    const title=(slot.review?'Перевірка · ':'')+slot.label;

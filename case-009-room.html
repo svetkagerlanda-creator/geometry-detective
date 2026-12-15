@@ -30,14 +30,24 @@ body[data-location=priests] .scene:before{background-image:url('assets/bureau009
 body[data-location=breakers] .scene:before{background-image:url('assets/bureau009-jungle-approach.png');background-position:center 52%}
 body[data-location] .scene:after{background:linear-gradient(0deg,#110f23e8 0%,#160e2352 50%,transparent 90%),linear-gradient(90deg,#15112966,transparent 67%)}
 @media(max-width:520px){body[data-location=priests] .scene:before{background-position:50% center}body[data-location=breakers] .scene:before{background-position:54% center}}
-.notebook{background:#fff0cd;color:#2d2331;border-color:#d8ac68}.notebook h2{color:#633451;font-size:clamp(24px,4vw,34px)}.notebook .eyebrow{color:#703d32}.notebook ol{padding-inline-start:1.45em;margin:.5em 0}.notebook li+li{margin-top:.3em}.notebook .example{font-size:1.12em;margin:.55em 0 0}.worked-example details{margin-top:8px;padding:8px 12px;border:1px solid #d0aa71;border-radius:8px;background:#fff8e7}.worked-example summary{cursor:pointer;font-weight:700;color:#633451}.worked-example details p{margin:.4em 0}.worked-example summary:focus-visible{outline:3px solid #8b4b27;outline-offset:3px}</style></head><body><main><header class="scene"><span class="eyebrow">Пригоди в Алгебраїтії · Алгебра</span><h1 id="scene-title">Скарб храму</h1><p id="scene-description">Стародавні жерці бережуть скарб. Знищувачі проклять шукають шлях до сейфа.</p></header>
+.notebook{background:#fff0cd;color:#2d2331;border-color:#d8ac68}.notebook h2{color:#633451;font-size:clamp(24px,4vw,34px)}.notebook .eyebrow{color:#703d32}.notebook ol{padding-inline-start:1.45em;margin:.5em 0}.notebook li+li{margin-top:.3em}.notebook .example{font-size:1.12em;margin:.55em 0 0}.worked-example details{margin-top:8px;padding:8px 12px;border:1px solid #d0aa71;border-radius:8px;background:#fff8e7}.worked-example summary{cursor:pointer;font-weight:700;color:#633451}.worked-example details p{margin:.4em 0}.worked-example summary:focus-visible{outline:3px solid #8b4b27;outline-offset:3px}
+.scene:has(.character-badge:not([hidden])){padding-right:clamp(155px,31vw,270px)}
+.character-badge{position:absolute;top:12px;right:12px;display:grid;grid-template-columns:38px minmax(0,1fr);align-items:center;gap:8px;width:clamp(128px,28vw,240px);padding:8px;border:1px solid #c2a473;border-radius:10px;background:#25203a;font-size:.76rem;line-height:1.25;overflow-wrap:anywhere}
+.character-badge[data-team=priests]{background:#18453f}
+.character-badge[data-team=breakers]{background:#42295c}
+.character-badge .portrait{border-radius:6px}
+.character-badge strong,.character-badge span{display:block}
+.character-badge strong{color:#ffe4aa}
+#student.round-controls :is(#student-team,#student-name,#student-profile){display:none}
+@media(max-width:380px){body[data-live] .scene:has(.character-badge:not([hidden])){padding-left:12px}.scene:has(.character-badge:not([hidden])) .eyebrow{letter-spacing:.04em}}
+</style></head><body><main><header class="scene"><span class="eyebrow">Пригоди в Алгебраїтії · Алгебра</span><h1 id="scene-title">Скарб храму</h1><p id="scene-description">Стародавні жерці бережуть скарб. Знищувачі проклять шукають шлях до сейфа.</p><aside id="character-badge" class="character-badge" aria-label="Твоя картка персонажа" hidden><div id="badge-portrait" class="portrait" aria-hidden="true"></div><div><strong id="badge-character"></strong><span id="badge-student"></span></div></aside></header>
 <section id="entry" class="panel">
 <h2 id="entry-title">Вхід до кімнати</h2>
 <form id="join" class="entry"><label>Код кімнати<input id="code" required maxlength="8" pattern="[A-Fa-f0-9]{8}" autocapitalize="characters" autocomplete="off"></label><label>Ім’я або псевдонім<input id="nick" maxlength="24" required autocomplete="off"></label><button>Увійти</button></form>
 <div id="host-entry" hidden><p>Відкрий цей екран на проєкторі. Учні приєднаються зі своїх телефонів.</p><button id="create">Створити кімнату</button></div>
 <p id="projector-link"><a href="?host=1">Відкрити екран учителя</a></p>
 </section>
-<section id="notebook" class="panel notebook" aria-labelledby="notes-title" hidden>
+<section id="notebook" class="panel notebook" aria-labelledby="notes-title" tabindex="-1" hidden>
 <span class="eyebrow">Запиши в зошит</span>
 <h2 id="notes-title">Винесення спільного множника за дужки</h2>
 <ol>
@@ -118,7 +128,10 @@ function showLocation(team){
   el('scene-description').textContent=place?.description||'Стародавні жерці бережуть скарб. Знищувачі проклять шукають шлях до сейфа.';
 }
 function render(state){
- el('notebook').hidden=state.closed||!state.round;
+ const compact = !state.host && !state.closed && (state.round > 1 || (state.round === 1 && state.me?.ready));
+ const readyHadFocus = document.activeElement === el('ready');
+ el('character-badge').hidden = !compact;
+ el('notebook').hidden = state.closed || !state.round || (!state.host && !compact);
  showLocation(!state.host&&!state.closed&&state.round>0?state.me?.team:null);
  document.body.toggleAttribute('data-live',!state.closed);
  el('deck').hidden=!hostMode||!state.closed;
@@ -129,7 +142,8 @@ function render(state){
  }
  el('entry').hidden=true;
  el('projector').hidden=!state.host;
- el('student').hidden=state.host;
+ el('student').hidden=state.host || (compact && state.round === 1);
+ el('student').classList.toggle('round-controls', Boolean(compact));
  if(!state.host){
   const member=state.me;
   el('student').dataset.team=member.team||'';
@@ -143,10 +157,17 @@ function render(state){
     setPortrait(el('student-portrait'),member.team,index,name);
     el('character-name').textContent=name;
     el('character-fact').textContent=fact;
+    if (compact) {
+      el('character-badge').dataset.team=member.team;
+      setPortrait(el('badge-portrait'),member.team,index,name);
+      el('badge-character').textContent=name;
+      el('badge-student').textContent=member.nick;
+      if (state.round === 1 && readyHadFocus) el('notebook').focus();
+    }
   }
   el('ready').hidden=!state.round;
   el('ready').disabled=member.ready;
-  el('ready').textContent=member.ready?'✓ Крок підтверджено':'Мій крок готовий';
+  el('ready').textContent=member.ready?'✓ Крок підтверджено':state.round===1?'Готова / готовий':'Мій крок готовий';
   el('student-team').textContent=state.round?teams[member.team].label:'Очікуємо жеребкування';
   el('student-role').textContent=state.round?teams[member.team].roles[roleIndex(member,state.round)]:'';
   el('student-duty').textContent=state.round?duties[roleIndex(member,state.round)]:'Картка з’явиться, коли вчитель розподілить команди.';
@@ -182,7 +203,7 @@ async function sync(action,extra={}){
    if(action==='state'&&data.error&&/Кімнату не знайдено|Спочатку увійди/.test(data.error)){
     sessionStorage.removeItem(savedKey);session=null;roomState=null;
     showLocation(null);
-    el('notebook').hidden=true;
+    el('notebook').hidden=el('character-badge').hidden=true;
     el('student').hidden=el('projector').hidden=true;el('entry').hidden=false;
    }
    return;

@@ -41,6 +41,11 @@ body[data-location] .scene:after{background:linear-gradient(0deg,#110f23e8 0%,#1
 #student.round-controls :is(#student-team,#student-name,#student-profile){display:none}
 @media(max-width:380px){body[data-live] .scene:has(.character-badge:not([hidden])){padding-left:12px}.scene:has(.character-badge:not([hidden])) .eyebrow{letter-spacing:.04em}}
 .quest-wait{min-height:220px;background:linear-gradient(145deg,#18453f,#19273a)}.quest-wait[data-team=breakers]{background:radial-gradient(ellipse at 50% 0,#96614c,#3d2940 55%,#231d32)}.room-symbol{font-size:2.5rem}.quest-wait progress{display:block;max-width:420px}#quest-result{font-size:1.2em;color:var(--gold)}
+
+.quest-wait[data-team=priests]{--room-art:url('assets/algebraitia-temple-hall.png');--room-position:65% 50%}
+.quest-wait[data-team=breakers]{--room-art:url('assets/algebraitia-expedition-tent.png');--room-position:70% 50%}
+.quest-wait[data-team]{min-height:clamp(290px,48vw,490px);display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;background:linear-gradient(0deg,#100e1be8,transparent 85%),var(--room-art) var(--room-position)/cover no-repeat;background-color:#242135}
+.quest-wait p{max-width:42ch;text-shadow:0 1px 4px #000;margin-bottom:.55em}
 </style></head><body><main><header class="scene"><span class="eyebrow">Пригоди в Алгебраїтії · Алгебра</span><h1 id="scene-title">Скарб храму</h1><p id="scene-description">Стародавні жерці бережуть скарб. Знищувачі проклять шукають шлях до сейфа.</p><aside id="character-badge" class="character-badge" aria-label="Твоя картка персонажа" hidden><div id="badge-portrait" class="portrait" aria-hidden="true"></div><div><strong id="badge-character"></strong><span id="badge-student"></span></div></aside></header>
 <section id="entry" class="panel">
 <h2 id="entry-title">Вхід до кімнати</h2>

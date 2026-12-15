@@ -67,7 +67,6 @@ body[data-finale] .scene{display:none}
 .finale p{max-width:46ch;margin:.15em 0}
 .finale .prize{margin:10px 0;padding:14px 18px;border:1px solid #eec67d;border-radius:12px;background:#281b13e8;color:#ffe3a2;font-size:clamp(20px,3vw,34px)}
 .finale .prize span{display:block;font-size:.65em;color:#fff2d7;margin-bottom:3px}
-.finale-preview{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 </style></head><body><main><header class="scene"><span class="eyebrow">Пригоди в Алгебраїтії · Алгебра</span><h1 id="scene-title">Скарб храму</h1><p id="scene-description">Стародавні жерці бережуть скарб. Знищувачі проклять шукають шлях до сейфа.</p><aside id="character-badge" class="character-badge" aria-label="Твоя картка персонажа" hidden><div id="badge-portrait" class="portrait" aria-hidden="true"></div><div><strong id="badge-character"></strong><span id="badge-student"></span></div></aside></header>
 <section id="finale" class="panel finale" hidden aria-labelledby="final-title">
 <p class="eyebrow">Фінал пригод в Алгебраїтії</p>
@@ -78,10 +77,6 @@ body[data-finale] .scene{display:none}
 <p id="final-score" class="muted"></p>
 <button id="final-close" class="secondary" hidden>Закрити кімнату</button>
 </section>
-<div id="finale-preview" class="finale-preview" hidden>
-<button id="preview-priest-win" class="secondary">Демо: перемога жерців</button>
-<button id="preview-breaker-win" class="secondary">Демо: перемога дослідників</button>
-</div>
 <section id="entry" class="panel">
 <h2 id="entry-title">Вхід до кімнати</h2>
 <form id="join" class="entry"><label>Код кімнати<input id="code" required maxlength="8" pattern="[A-Fa-f0-9]{8}" autocapitalize="characters" autocomplete="off"></label><label>Ім’я або псевдонім<input id="nick" maxlength="24" required autocomplete="off"></label><button>Увійти</button></form>
@@ -496,15 +491,6 @@ if(demoTeam==='final' && !hostMode && !url.searchParams.has('room')){
 }else if(!hostMode&&!url.searchParams.has('room')&&Object.hasOwn(teams,demoTeam)){
  const demo={host:false,round:1,closed:false,quest:{priests:{ready:0,total:2},breakers:{ready:0,total:2},sealed:3,opened:0,winner:null},me:{id:'demo-student',nick:demoTeam==='priests'?'Тестова учениця Марійка':'Тестовий учень Назар',team:demoTeam,slot:0,ready:false}};
  render(demo);
- el('finale-preview').hidden=false;
- const preview=winner=>{
-  demo.quest.winner=winner;
-  demo.quest.sealed=Math.max(3,demo.quest.sealed);
-  demo.quest.opened=winner==='breakers'?demo.quest.sealed:Math.min(demo.quest.opened,demo.quest.sealed-1);
-  render(demo);
- };
- el('preview-priest-win').onclick=()=>preview('priests');
- el('preview-breaker-win').onclick=()=>preview('breakers');
  message('Демонстраційний перегляд. Готовність змінюється тільки в цій вкладці.');
  el('ready').onclick=()=>{demo.me.ready=true;render(demo)};
  el('notebook-done').onclick=()=>{demo.me.notebook_done=true;demo.quest[demoTeam].ready=1;el('demo-start-task').hidden=false;render(demo)};

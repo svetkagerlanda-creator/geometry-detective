@@ -48,6 +48,14 @@ body[data-location] .scene:after{background:linear-gradient(0deg,#110f23e8 0%,#1
 .quest-wait p{max-width:42ch;text-shadow:0 1px 4px #000;margin-bottom:.55em}
 .task-board{background:#231c35}.task-board[data-team=priests]{background:#183c39}.task-board .expression{font-size:clamp(22px,5vw,40px);overflow-wrap:anywhere;color:var(--gold)}
 .task-slot{border:1px solid #bca89472;border-radius:10px;padding:12px;margin:10px 0}.task-slot[data-status=wrong]{border-color:#ffb19f}.task-slot[data-status=right]{border-color:#a0dfb7}.task-slot p{margin:.25em 0}.task-slot label{display:block;font-weight:700}.task-controls{align-items:center;margin-top:8px}.task-controls input{flex:1 1 140px;min-width:0}.task-feedback{overflow-wrap:anywhere}.task-feedback[data-status=wrong]{color:#ffc0ae}.task-feedback[data-status=right]{color:#b7efc7}
+
+.room-art{position:relative;width:min(100%,305px);aspect-ratio:1;margin:12px auto;overflow:hidden;border:1px solid #dbb677;border-radius:14px;background:url('assets/algebraitia-eight-rooms.png') var(--room-x,0%) var(--room-y,0%)/400% 200% no-repeat #282139}
+.room-art::before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#140f20b0,transparent 28%)}
+.room-art[data-closed]::after{content:"";position:absolute;left:38%;top:29%;width:24%;height:45%;border:2px solid #a98047;border-radius:45% 45% 3px 3px;box-shadow:0 0 12px #0e1013;background:linear-gradient(90deg,#403322 0%,#745838 48%,#ca9854 49%,#3c3025 51%,#624d35 96%)}
+.room-art-label{position:absolute;z-index:1;left:10px;bottom:10px;padding:5px 9px;background:#161226ec;border-radius:7px;color:#ffe1a5;font-size:.78em}
+.seal-alert{position:sticky;top:8px;z-index:3;border:1px solid #f1a98f;background:#51272e;color:#ffe5ca;padding:12px 16px;border-radius:10px;margin:12px 0}
+.host-task{margin-top:12px;padding:12px;background:#16132172;border-radius:10px}
+.host-task h3{font-size:1.2em}.host-task .roster{margin:.45em 0 0}.host-task li[data-status=wrong]{color:#ffc4b5}.host-task li[data-status=right]{color:#c3f1c9}
 </style></head><body><main><header class="scene"><span class="eyebrow">Пригоди в Алгебраїтії · Алгебра</span><h1 id="scene-title">Скарб храму</h1><p id="scene-description">Стародавні жерці бережуть скарб. Знищувачі проклять шукають шлях до сейфа.</p><aside id="character-badge" class="character-badge" aria-label="Твоя картка персонажа" hidden><div id="badge-portrait" class="portrait" aria-hidden="true"></div><div><strong id="badge-character"></strong><span id="badge-student"></span></div></aside></header>
 <section id="entry" class="panel">
 <h2 id="entry-title">Вхід до кімнати</h2>
@@ -77,8 +85,9 @@ body[data-location] .scene:after{background:linear-gradient(0deg,#110f23e8 0%,#1
 <span class="room-symbol" id="room-symbol" aria-hidden="true"></span><h2 id="waiting-title"></h2>
 <p id="waiting-status" role="status"></p><progress id="waiting-progress" class="bar" aria-label="Готовність своєї команди"></progress><button id="demo-start-task" hidden>Демо: уся команда готова</button>
 </section>
+<div id="seal-alert" class="seal-alert" role="alert" hidden></div>
 <section id="task-board" class="panel task-board" aria-labelledby="task-title" hidden>
-<h2 id="task-title" tabindex="-1"></h2><p id="task-expression" class="expression"></p>
+<h2 id="task-title" tabindex="-1"></h2><div id="room-art" class="room-art"><span id="room-art-label" class="room-art-label"></span></div><button id="demo-open-seal" class="secondary" hidden>Демо: дослідники відкрили печатку</button><p id="task-expression" class="expression"></p>
 <form id="task-form"></form>
 </section>
 <section id="quest-score" class="panel" hidden><h2>Печатки храму</h2><p id="seal-counts"></p><p id="quest-result" role="status" hidden></p></section>
@@ -150,7 +159,34 @@ function showLocation(team){
 function teamStarted(group) {
  return group.total>0 && group.ready===group.total;
 }
+const roomNames=['Бурштинова брама','Затоплена зала','Кришталевий склеп','Зала коріння','Вогняне святилище','Синя обсерваторія','Місячна скарбниця','Золота тронна зала'];
 let displayedTask=null, taskFields=[];
+function renderSealAlert(state) {
+ const opened=state.quest?.opened??0;
+ const alert=el('seal-alert');
+ alert.hidden=!(state.me?.team==='priests' && opened>0 && !state.closed);
+ const message=alert.hidden?'':'Замок відкрито! Дослідники зняли печатку №'+opened+'. Відкрито печаток: '+opened+'.';
+ if(alert.textContent!==message)alert.textContent=message;
+}
+function hostTask(board,group,q,team){
+ const panel=textNode('section','','host-task');
+ if(!board){
+  const status=q?.winner?'Гру завершено.':!group.length?'Команда ще формується.':group.some(m=>!m.notebook_done)?'Команда записує конспект.':team==='priests' && q?.sealed>=8?'Усі додаткові печатки встановлено.':'Команда очікує на наступне завдання.';
+  panel.append(textNode('p',status));
+  return panel;
+ }
+ panel.append(textNode('h3','Кімната '+board.number+' · '+roomNames[board.number-1]),textNode('p',board.prompt));
+ const list=textNode('ul','','roster');
+ for(const field of board.slots){
+  const status=field.correct===true?'right':field.correct===false?'wrong':'pending';
+  const result=status==='right'?'✓ '+field.answer:status==='wrong'?'Помилка · '+field.answer:'Очікує на відповідь';
+  const item=textNode('li',(field.review?'Перевірка · ':'')+field.label+' · '+field.name+' · '+result);
+  item.dataset.status=status;
+  list.append(item);
+ }
+ panel.append(list);
+ return panel;
+}
 function renderBoard(board, member) {
  const panel=el('task-board');
  panel.hidden=!board;
@@ -165,7 +201,13 @@ function renderBoard(board, member) {
   const previous=displayedTask;
   displayedTask=key;
   panel.dataset.team=member.team;
-  el('task-title').textContent='Кімната '+board.number;
+  const roomIndex=board.number-1;
+  el('task-title').textContent='Кімната '+board.number+' · '+roomNames[roomIndex];
+  const art=el('room-art');
+  art.style.setProperty('--room-x', (roomIndex%4)*100/3+'%');
+  art.style.setProperty('--room-y', Math.floor(roomIndex/4)*100+'%');
+  art.toggleAttribute('data-closed',member.team==='priests');
+  el('room-art-label').textContent=member.team==='priests'?'Брама запечатана':'Брама відкрита';
   el('task-expression').textContent=board.prompt;
   taskFields=board.slots.map(slot=>{
    const card=textNode('div','','task-slot');
@@ -220,6 +262,7 @@ function renderQuest(state) {
  el('notebook-done').hidden=!live || state.host || !state.me?.ready || waiting;
  el('quest-wait').hidden=!waiting || Boolean(state.board);
  renderBoard(waiting?state.board:null,state.me);
+ renderSealAlert(state);
  el('quest-score').hidden=!live || (!state.host && !waiting && !q?.winner);
  el('finish').hidden=!live || !state.host || Boolean(q?.winner);
  el('seal-controls').hidden=!live || !state.host || Boolean(q?.winner) || Boolean(q?.task_mode);
@@ -311,7 +354,7 @@ function render(state){
   heading.append(crest,textNode('span',team.label));
   pane.append(heading,textNode('p',team.goal),textNode('strong',(group.length>0&&ready===group.length?'Команда стартувала · ':'')+'Готові '+ready+' із '+group.length),bar);
   for(const member of group){const index=roleIndex(member,state.round);list.append(textNode('li',(member.notebook_done?'✓ ':'○ ')+member.nick+' · '+team.roles[index]));}
-  pane.append(list);return pane;
+  pane.append(hostTask(state.team_boards?.[id],group,state.quest,id),list);return pane;
  }));
 }
 async function sync(action,extra={}){
@@ -395,7 +438,12 @@ if(!hostMode&&!url.searchParams.has('room')&&Object.hasOwn(teams,demoTeam)){
   if(!sample){message('Демо пройдено.');el('demo-start-task').hidden=true;}
   render(demo);
  }
- el('demo-start-task').onclick=()=>{demo.quest[demoTeam].ready=2;showSample(1)};
+ el('demo-start-task').onclick=()=>{
+  demo.quest[demoTeam].ready=2;
+  el('demo-open-seal').hidden=demoTeam!=='priests';
+  showSample(1);
+ };
+ el('demo-open-seal').onclick=()=>{if(demo.quest.opened<demo.quest.sealed){demo.quest.opened++;render(demo)}};
  sendPart=({task_number,field_slot,answer})=>{
   const slot=demo.board.slots[field_slot];
   if(task_number!==demo.board.number||slot.owner!==demo.me.id)return;

@@ -124,6 +124,34 @@ let session;
 try { session=JSON.parse(sessionStorage.getItem(savedKey))||null; } catch { session=null; }
 let roomState=null, busy=false, offline=false;
 const queuedActions=[];
+function readTab(key){
+ try{return sessionStorage.getItem(key)}catch{return null}
+}
+function writeTab(key,value){
+ try{sessionStorage.setItem(key,value)}catch{}
+}
+function readTabJson(key){
+ try{return JSON.parse(readTab(key))}catch{return null}
+}
+const screenIds=['finale','task-board','quest-wait','notebook','projector','student','entry'];
+const scrollKey='algebraitia-scroll:'+url.search;
+let savedScroll=readTabJson(scrollKey);
+function currentScreen(){
+ const screen=screenIds.find(id=>!el(id).hidden);
+ return {screen,task:screen==='task-board'?el('task-form').dataset.number:null,
+  room:session?.room||null};
+}
+function restoreScroll(){
+ const saved=savedScroll;
+ savedScroll=null;
+ if(!saved)return;
+ const current=currentScreen();
+ if(current.screen===saved.screen && current.task===saved.task && current.room===saved.room && Number.isFinite(saved.top)){
+  window.requestAnimationFrame(()=>window.scrollTo(0,saved.top));
+ }
+}
+window.addEventListener('pagehide',()=>writeTab(scrollKey,JSON.stringify({...currentScreen(),top:window.scrollY})));
+if(savedScroll && 'scrollRestoration' in window.history)window.history.scrollRestoration='manual';
 const teams={
  priests:{label:'Стародавні жерці',symbol:'☀',goal:'Захищають скарб',roles:['Хранитель чисел','Читець рун','Майстер печаток','Вартовий скарбу']},
  breakers:{label:'Знищувачі проклять',symbol:'ϟ',goal:'Зламують сейф',roles:['Дешифрувальник чисел','Мисливець за рунами','Зломник замків','Ловець помилок']}
@@ -270,7 +298,9 @@ function renderBoard(board, member) {
     });
     controls.append(input,button);
     card.append(label,owner,controls,feedback);
-    input.value=slot.answer??'';
+    const draftKey='algebraitia-draft:'+member.id+':'+key+':'+slot.slot;
+    input.value=readTab(draftKey)??slot.answer??'';
+    input.addEventListener('input',()=>writeTab(draftKey,input.value));
    }else{
     card.append(textNode('strong',title),owner,feedback);
    }
@@ -442,7 +472,7 @@ async function sync(action,extra={}){
   sessionStorage.setItem(savedKey,JSON.stringify(session));
   roomState=data;
   if(action!=='state'||offline)message('');
-  offline=false;render(data);
+  offline=false;render(data);restoreScroll();
  }catch{
   offline=true;message('З’єднання перервалося. Спробуй ще раз. Якщо ти вже в кімнаті, табло відновиться автоматично.',true);
  }finally{
@@ -486,11 +516,20 @@ if(demoTeam==='final' && !hostMode && !url.searchParams.has('room')){
  const winner=url.searchParams.get('winner')==='breakers'?'breakers':'priests';
  render({host:true,demo:true,quest:{winner,sealed:5,opened:winner==='priests'?3:5}});
 }else if(!hostMode&&!url.searchParams.has('room')&&Object.hasOwn(teams,demoTeam)){
- const demo={host:false,round:1,closed:false,quest:{priests:{ready:0,total:2},breakers:{ready:0,total:2},sealed:3,opened:0,winner:null},me:{id:'demo-student',nick:demoTeam==='priests'?'Тестова учениця Марійка':'Тестовий учень Назар',team:demoTeam,slot:0,ready:false}};
- render(demo);
- message('Демонстраційний перегляд. Готовність змінюється тільки в цій вкладці.');
- el('ready').onclick=()=>{demo.me.ready=true;render(demo)};
- el('notebook-done').onclick=()=>{demo.me.notebook_done=true;demo.quest[demoTeam].ready=1;el('demo-start-task').hidden=false;render(demo)};
+ const demoKey='algebraitia-demo:'+demoTeam;
+ const demo=readTabJson(demoKey)??{host:false,round:1,closed:false,quest:{priests:{ready:0,total:2},breakers:{ready:0,total:2},sealed:3,opened:0,winner:null},me:{id:'demo-'+demoTeam,nick:demoTeam==='priests'?'Тестова учениця Марійка':'Тестовий учень Назар',team:demoTeam,slot:0,ready:false}};
+ function renderDemo(){
+  render(demo);
+  el('demo-start-task').hidden=!demo.me.notebook_done || demo.quest[demoTeam].ready===2;
+  el('demo-seal-event').hidden=!demo.board;
+  el('demo-seal-event').textContent=demoTeam==='priests'?'Демо: дослідники відкрили печатку':'Демо: жерці закрили печатку';
+  writeTab(demoKey,JSON.stringify(demo));
+ }
+ renderDemo();
+ restoreScroll();
+ message(demo.done?'Демо пройдено.':'Демонстраційний перегляд. Прогрес зберігається в цій вкладці.');
+ el('ready').onclick=()=>{demo.me.ready=true;renderDemo()};
+ el('notebook-done').onclick=()=>{demo.me.notebook_done=true;demo.quest[demoTeam].ready=1;renderDemo()};
  const samples=[
   {prompt:'Винесіть спільний множник: 6x² − 9x',parts:[['НСД коефіцієнтів','3'],['Спільна буквена частина','x'],['Другий член після ділення','-3']]},
   {prompt:'Винесіть спільний множник: 8y³ + 12y²',parts:[['НСД коефіцієнтів','4'],['Спільна буквена частина','y^2'],['Другий член після ділення','3']]}
@@ -498,22 +537,20 @@ if(demoTeam==='final' && !hostMode && !url.searchParams.has('room')){
  function showSample(number){
   const sample=samples[number-1];
   demo.board=sample?{number,prompt:sample.prompt,slots:sample.parts.map(([label,example],slot)=>({
-   slot,label,owner:slot===1?'demo-partner':'demo-student',name:slot===1?'Олена':demo.me.nick,
+   slot,label,owner:slot===1?'demo-partner':demo.me.id,name:slot===1?'Олена':demo.me.nick,
    answer:slot===1?example:null,correct:slot===1?true:null
   }))}:null;
-  if(!sample){message('Демо пройдено.');el('demo-start-task').hidden=true;}
-  render(demo);
+  if(!sample){demo.done=true;message('Демо пройдено.');}
+  renderDemo();
  }
  el('demo-start-task').onclick=()=>{
   demo.quest[demoTeam].ready=2;
-  el('demo-seal-event').hidden=false;
-  el('demo-seal-event').textContent=demoTeam==='priests'?'Демо: дослідники відкрили печатку':'Демо: жерці закрили печатку';
   showSample(1);
  };
  el('demo-seal-event').onclick=()=>{
   if(demoTeam==='breakers' && demo.quest.sealed<8)demo.quest.sealed++;
   else if(demoTeam==='priests' && demo.quest.opened<demo.quest.sealed)demo.quest.opened++;
-  render(demo);
+  renderDemo();
  };
  sendPart=({task_number,field_slot,answer})=>{
   const slot=demo.board.slots[field_slot];
@@ -524,7 +561,7 @@ if(demoTeam==='final' && !hostMode && !url.searchParams.has('room')){
    if(demoTeam==='priests')demo.quest.sealed++;
    else demo.quest.opened++;
    showSample(task_number+1);
-  }else render(demo);
+  }else renderDemo();
  };
 }else if(session?.room)sync('state');
 setInterval(()=>{if(roomState&&!roomState.closed&&!document.hidden)sync('state');},2800);

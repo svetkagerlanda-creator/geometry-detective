@@ -18,6 +18,8 @@ body[data-live] .scene{min-height:135px;padding-block:16px;margin-bottom:12px}bo
 .role{color:#ffe4aa;font-size:clamp(30px,5vw,54px)}.bar{display:block;margin-top:7px;height:24px}.breakers .bar{accent-color:#d4a0ff}.priests .bar{accent-color:#81e0c6}
 button,a.action{background:linear-gradient(150deg,#ffdc8d,#dea55f);border-color:#ffd08a;color:#29203a}button.secondary{background:#362947;border-color:#977c98;color:#fff0d8}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #ffdb8d;outline-offset:4px}
 @media(max-width:520px){.scene:before{background-position:61% center}.scene:after{background:linear-gradient(0deg,#151127f2,#24163240)}}
+
+.character-profile{display:grid;grid-template-columns:minmax(112px,175px) 1fr;gap:18px;align-items:start;margin:14px 0}.character-profile p{margin:.3em 0}.portrait{width:100%;aspect-ratio:var(--portrait-ratio,1);background-image:var(--atlas);background-size:500% 400%;background-position:var(--portrait-x) var(--portrait-y);border:2px solid #dcaf68;border-radius:12px;background-color:#362442;box-shadow:0 5px 14px #1009237f}.portrait[data-team=priests]{--atlas:url('assets/bureau009-priests.png');--portrait-ratio:1}.portrait[data-team=breakers]{--atlas:url('assets/bureau009-breakers.png');--portrait-ratio:1}.character-name{color:#ffe4aa;font:700 clamp(31px,5vw,52px)/1 "Cormorant Garamond",Georgia,serif;overflow-wrap:anywhere}.fact{font-size:.9em;border-left:2px solid #e4be79;padding-left:10px}.character-profile .eyebrow{font-size:.68em}.deck summary{cursor:pointer;font-weight:700}.deck h3{margin:16px 0 10px}.deck-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,155px),1fr));gap:12px}.deck-card{padding:10px;border:1px solid #977897;border-radius:10px;background:#302444}.deck-card[data-team=priests]{background:#19443f}.deck-card p{margin:.4em 0;font-size:.74em}.deck-card h4{margin:.5em 0;font-size:.9em}.deck[hidden]{display:none}@media(max-width:440px){.character-profile{grid-template-columns:minmax(85px,110px) 1fr;gap:12px}}
 </style></head><body><main><header class="scene"><span class="eyebrow">Пригоди в Алгебраїтії · Алгебра</span><h1>Скарб храму</h1><p>Стародавні жерці бережуть скарб. Знищувачі проклять шукають шлях до сейфа.</p></header>
 <section id="entry" class="panel">
 <h2 id="entry-title">Вхід до кімнати</h2>
@@ -26,8 +28,8 @@ button,a.action{background:linear-gradient(150deg,#ffdc8d,#dea55f);border-color:
 <p id="projector-link"><a href="?host=1">Відкрити екран учителя</a></p>
 </section>
 <section id="projector" hidden><div class="panel"><span class="eyebrow">Код кімнати</span><div id="room-code" class="code"></div><p class="line" id="invite"></p><div class="actions"><button id="copy" class="secondary">Скопіювати посилання</button><button id="start">Провести жеребкування</button><button id="next" hidden>Наступний раунд</button><button id="close" class="secondary">Закрити кімнату</button></div><p id="host-hint"></p></div><div id="lobby" class="panel"><h2>Учасники</h2><ul id="lobby-list" class="roster"></ul></div><div id="teams" class="teams" hidden></div></section>
-<section id="student" class="panel card" hidden><span class="eyebrow" id="student-round"></span><h2 id="student-team"></h2><p id="student-name"></p><h3 id="student-role" class="role"></h3><p id="student-duty"></p><button id="ready" hidden>Мій крок готовий</button></section>
-<p id="status" role="status" aria-live="polite"></p></main>
+<section id="student" class="panel card" hidden><span class="eyebrow" id="student-round"></span><h2 id="student-team"></h2><p id="student-name"></p><div id="student-profile" class="character-profile" hidden><div id="student-portrait" class="portrait" role="img"></div><div><span class="eyebrow">Твій персонаж</span><p id="character-name" class="character-name"></p><p id="character-fact" class="fact"></p></div></div><h3 id="student-role" class="role"></h3><p id="student-duty"></p><button id="ready" hidden>Мій крок готовий</button></section>
+<details class="panel deck" id="deck" hidden><summary>Переглянути всі 40 персонажів</summary><div id="deck-content"></div></details><p id="status" role="status" aria-live="polite"></p></main>
 <script>
 const endpoint="https://osafkurfqvxgtgynmnlm.supabase.co/functions/v1/bureau009-room";
 const el=id=>document.getElementById(id);
@@ -41,6 +43,32 @@ const teams={
  priests:{label:'Стародавні жерці',symbol:'☀',goal:'Захищають скарб',roles:['Хранитель чисел','Читець рун','Майстер печаток','Вартовий скарбу']},
  breakers:{label:'Знищувачі проклять',symbol:'ϟ',goal:'Зламують сейф',roles:['Дешифрувальник чисел','Мисливець за рунами','Зломник замків','Ловець помилок']}
 };
+const characterDeck={"priests":[["Аміра Сонцерунна","Замовляє чай із двома кубиками цукру й одразу виносить 2 за дужки."],["Тарек Кедровий","Перерахував усі сходинки храму. Тепер сперечається з тими, хто рахує поріг."],["Даган Каменеспів","Співає, коли рахує. Дроби в нього завжди мають другий голос."],["Мая Зореписка","Колись переплутала зоряну карту з розкладом чергувань і призначила Місяць черговим."],["Небу Щитописець","Поставив на дверях табличку «Не турбувати». Першим постукав сам."],["Сену Тихий Дзвін","Навчився ходити навшпиньки. Дзвіночки на поясі не погодилися."],["Нара Росограй","Поливає рослини в храмі й читає їм уголос свої чернетки."],["Рамі Печатник","Випадково поставив печатку «Схвалено» на власний бутерброд."],["Ліора Бірюзова","Ховає печиво в сувоях. В архіві всі дивуються, чому папірус пахне корицею."],["Орен Мідноголос","Хотів говорити пошепки, але відлуння видало його за три коридори."],["Хару Піскоступ","Вивчив усі таємні ходи. У їдальні досі питає, де вихід."],["Сафія Золотолиста","Позначає виконані справи зірочками, а особливо вдалі — цілим сузір’ям."],["Ару Медовий Пісок","Каже, що пісок не рахується, якщо він уже втретє у твоїх черевиках."],["Кіра Кришталівна","Ніколи не губить олівець. Просто щоразу знаходить новий у волоссі."],["Ікар Світанковий","Щодня обіцяє прийти на світанку. Світанок ще жодного разу його не дочекався."],["Ісіра Рахівниця","На питання «Скільки ще?» відповідає: «Залежить, у яких одиницях»."],["Меро Ліхтарник","Носить запасний ліхтар для запасного ліхтаря."],["Тея Сонцекрила","Підписує закладки «Тут важливе», тому важливе в неї на кожній сторінці."],["Рена Ключниця","Має ключ від кожної шафи й окремий ключ від шухляди з ключами."],["Ясміна Малахітова","Знає 12 способів скласти сувій і жодного — розкласти свої речі на столі."]],"breakers":[["Віра Іскрошук","У кожній підозрілій скрині спершу шукає інструкцію. Потім шукає, куди її поклала."],["Дан Клац","Розібрав будильник, щоб він не дзвонив. Тепер будильник дзвонить у трьох шухлядах."],["Юна Мідна Іскра","Завела зошит для геніальних ідей. На першій сторінці написала «купити зошит»."],["Фін Каменезлам","Має компас, який щоразу показує на кухню. Підозрює, що компас голодний."],["Тала Пастколовка","Розпізнає кожну пастку, окрім акції «друга булочка безкоштовно»."],["Кай Громоключ","Назвав свою відмичку «Будь ласка». Каже, що із замками треба ввічливо."],["Сола Вогнеперо","Пише плани олівцем, бо перший план зазвичай триває до першої зачиненої брами."],["Бран Зорегвинт","Збирає кишенькові механізми. Після ремонту завжди лишається один загадковий гвинтик."],["Ева Рунолиска","Перевіряє, чи сувій проклятий, читаючи спочатку останній рядок."],["Орік Скриньоверт","Відкрив 19 скринь. Двадцяту повернув назад — там хтось зберігав шкарпетки."],["Лея Тіньолиска","Уміє безшумно прокрастися повз варту, але голосно радіє, щойно це вдається."],["Ейр Міждужок","Губить усе, крім мінуса. Після однієї задачі пообіцяв стежити за ним усе життя."],["Ніка Сутінкова","Перед походом перевіряє спорядження за списком. Пункт №1 — знайти сам список."],["Роксі Місячна","Завжди бере мотузку про запас. Поки що головний успіх — прив’язала нею загублену рукавичку."],["Рун Блискавчак","Засікає час відкривання сейфа. Найдовший етап — знайти, де запустити секундомір."],["Лук Точнокрок","Рахує кроки до скарбу, але забуває, чи почав із нуля, чи з одиниці."],["Міра Нічнорунна","Колекціонує дивні руни. Одну придбала, бо та була схожа на кота."],["Тім Бурштиновий","Ховає перекус у футлярі для артефактів. Це єдина реліквія, яку команда знаходить з першої спроби."],["Ада Грозопис","Намалювала карту храму так гарно, що всі забули подивитися на позначку «Ви тут»."],["Зен Тихоклац","Перш ніж відкривати замок, запитує, чи двері просто не треба штовхнути."]]};
+function setPortrait(portrait,team,index,name){
+  portrait.dataset.team=team;
+  portrait.style.setProperty('--portrait-x', (index%5)*25+'%');
+  portrait.style.setProperty('--portrait-y', Math.floor(index/5)*100/3+'%');
+  portrait.setAttribute('aria-label','Портрет персонажа «'+name+'»');
+}
+el('deck').hidden=!hostMode;
+el('deck').addEventListener('toggle',()=>{
+  const holder=el('deck-content');
+  if(!el('deck').open||holder.childElementCount)return;
+  for(const [team,profiles] of Object.entries(characterDeck)){
+    holder.append(textNode('h3',teams[team].label));
+    const grid=textNode('div','','deck-grid');
+    profiles.forEach(([name,fact],index)=>{
+      const card=textNode('article','','deck-card');
+      card.dataset.team=team;
+      const portrait=textNode('div','','portrait');
+      portrait.setAttribute('role','img');
+      setPortrait(portrait,team,index,name);
+      card.append(portrait,textNode('h4',name),textNode('p',teams[team].roles[index%4]),textNode('p',fact));
+      grid.append(card);
+    });
+    holder.append(grid);
+  }
+});
 const duties=['Знайди спільний числовий множник і поясни команді свій вибір.','Визнач спільні змінні та найменші показники їхніх степенів.','Поділи члени на спільний множник і склади вираз у дужках.','Перевір командний запис розкриттям дужок.'];
 const roleIndex=(member,round)=>(member.slot+round-1)%4;
 el('join').hidden=hostMode;
@@ -53,6 +81,7 @@ function invite(code){const link=new URL(location.pathname,location.origin);link
 function textNode(tag,text,cls){const node=document.createElement(tag);node.textContent=text;if(cls)node.className=cls;return node}
 function render(state){
  document.body.toggleAttribute('data-live',!state.closed);
+ el('deck').hidden=!hostMode||!state.closed;
  if(state.closed){
   sessionStorage.removeItem(savedKey);session=null;roomState=null;
   el('projector').hidden=el('student').hidden=true;el('entry').hidden=false;
@@ -65,7 +94,16 @@ function render(state){
   const member=state.me;
   el('student').dataset.team=member.team||'';
   el('student-round').textContent=state.round?'Раунд '+state.round:'Вхід підтверджено';
-  el('student-name').textContent=member.nick;
+  el('student-name').textContent='Учасник: '+member.nick;
+  el('student-profile').hidden=!state.round;
+  if(state.round){
+    const profiles=characterDeck[member.team];
+    const index=member.slot%profiles.length;
+    const [name,fact]=profiles[index];
+    setPortrait(el('student-portrait'),member.team,index,name);
+    el('character-name').textContent=name;
+    el('character-fact').textContent=fact;
+  }
   el('ready').hidden=!state.round;
   el('ready').disabled=member.ready;
   el('ready').textContent=member.ready?'✓ Крок підтверджено':'Мій крок готовий';

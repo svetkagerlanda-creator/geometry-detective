@@ -291,7 +291,7 @@ el('close').onclick=()=>{if(confirm('Закрити кімнату й прибр
 el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(invite(roomState.code));message('Посилання скопійовано.')}catch{message('Виділи й скопіюй адресу над кнопками.')}};
 const demoTeam=url.searchParams.get('demo');
 if(!hostMode&&!url.searchParams.has('room')&&Object.hasOwn(teams,demoTeam)){
- const demo={host:false,round:1,closed:false,quest:{priests:{ready:0,total:2},breakers:{ready:0,total:2},sealed:0,opened:0,winner:null},me:{nick:demoTeam==='priests'?'Тестова учениця Марійка':'Тестовий учень Назар',team:demoTeam,slot:0,ready:false}};
+ const demo={host:false,round:1,closed:false,quest:{priests:{ready:0,total:2},breakers:{ready:0,total:2},sealed:3,opened:0,winner:null},me:{nick:demoTeam==='priests'?'Тестова учениця Марійка':'Тестовий учень Назар',team:demoTeam,slot:0,ready:false}};
  render(demo);
  message('Демонстраційний перегляд. Готовність змінюється тільки в цій вкладці.');
  el('ready').onclick=()=>{demo.me.ready=true;render(demo)};

@@ -56,7 +56,30 @@ body[data-location] .scene:after{background:linear-gradient(0deg,#110f23e8 0%,#1
 .seal-alert{position:sticky;top:8px;z-index:3;border:1px solid #f1a98f;background:#51272e;color:#ffe5ca;padding:12px 16px;border-radius:10px;margin:12px 0}
 .host-task{margin-top:12px;padding:12px;background:#16132172;border-radius:10px}
 .host-task h3{font-size:1.2em}.host-task .roster{margin:.45em 0 0}.host-task li[data-status=wrong]{color:#ffc4b5}.host-task li[data-status=right]{color:#c3f1c9}
+
+body[data-finale] .scene{display:none}
+.finale{min-height:min(680px,85vh);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:12px;padding:clamp(22px,6vw,72px);background:linear-gradient(90deg,#100f1def,#1510267d 68%,#18122840),var(--finale-art) center/cover #211b32}
+.finale[data-winner=priests]{--finale-art:url('assets/algebraitia-temple-hall.png');border-color:#dfb675}
+.finale[data-winner=breakers]{--finale-art:url('assets/algebraitia-expedition-tent.png');border-color:#e9ba7d}
+.finale h1{margin:0;font-size:clamp(36px,6.5vw,78px);max-width:19ch}
+.finale p{max-width:46ch;margin:.15em 0}
+.finale .prize{margin:10px 0;padding:14px 18px;border:1px solid #eec67d;border-radius:12px;background:#281b13e8;color:#ffe3a2;font-size:clamp(20px,3vw,34px)}
+.finale .prize span{display:block;font-size:.65em;color:#fff2d7;margin-bottom:3px}
+.finale-preview{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 </style></head><body><main><header class="scene"><span class="eyebrow">Пригоди в Алгебраїтії · Алгебра</span><h1 id="scene-title">Скарб храму</h1><p id="scene-description">Стародавні жерці бережуть скарб. Знищувачі проклять шукають шлях до сейфа.</p><aside id="character-badge" class="character-badge" aria-label="Твоя картка персонажа" hidden><div id="badge-portrait" class="portrait" aria-hidden="true"></div><div><strong id="badge-character"></strong><span id="badge-student"></span></div></aside></header>
+<section id="finale" class="panel finale" hidden aria-labelledby="final-title">
+<p class="eyebrow">Фінал пригод в Алгебраїтії</p>
+<h1 id="final-title" tabindex="-1"></h1>
+<p id="final-story"></p>
+<p id="final-note"></p>
+<div id="final-prize" class="prize" hidden><span>Приз переможців</span><strong>Цього тижня — без домашнього завдання з алгебри!</strong></div>
+<p id="final-score" class="muted"></p>
+<button id="final-close" class="secondary" hidden>Закрити кімнату</button>
+</section>
+<div id="finale-preview" class="finale-preview" hidden>
+<button id="preview-priest-win" class="secondary">Демо: перемога жерців</button>
+<button id="preview-breaker-win" class="secondary">Демо: перемога дослідників</button>
+</div>
 <section id="entry" class="panel">
 <h2 id="entry-title">Вхід до кімнати</h2>
 <form id="join" class="entry"><label>Код кімнати<input id="code" required maxlength="8" pattern="[A-Fa-f0-9]{8}" autocapitalize="characters" autocomplete="off"></label><label>Ім’я або псевдонім<input id="nick" maxlength="24" required autocomplete="off"></label><button>Увійти</button></form>
@@ -90,7 +113,7 @@ body[data-location] .scene:after{background:linear-gradient(0deg,#110f23e8 0%,#1
 <h2 id="task-title" tabindex="-1"></h2><div id="room-art" class="room-art"><span id="room-art-label" class="room-art-label"></span></div><button id="demo-seal-event" class="secondary" hidden>Демо: дослідники відкрили печатку</button><p id="task-expression" class="expression"></p>
 <form id="task-form"></form>
 </section>
-<section id="quest-score" class="panel" hidden><h2>Печатки храму</h2><p id="seal-counts"></p><p id="quest-result" role="status" hidden></p></section>
+<section id="quest-score" class="panel" hidden><h2>Печатки храму</h2><p id="seal-counts"></p></section>
 <section id="projector" hidden><div class="panel"><span class="eyebrow">Код кімнати</span><div id="room-code" class="code"></div><p class="line" id="invite"></p><div class="actions"><button id="copy" class="secondary">Скопіювати посилання</button><button id="start">Провести жеребкування</button><button id="finish" hidden>Завершити урок</button><button id="close" class="secondary">Закрити кімнату</button></div><p id="host-hint"></p><div class="actions" id="seal-controls" hidden>
 <button id="seal">Зарахувати печатку жерців</button><button id="break-seal">Зарахувати відкриття печатки</button></div></div><div id="lobby" class="panel"><h2>Учасники</h2><ul id="lobby-list" class="roster"></ul></div><div id="teams" class="teams" hidden></div></section>
 <section id="student" class="panel card" hidden><span class="eyebrow" id="student-round"></span><h2 id="student-team"></h2><p id="student-name"></p><div id="student-profile" class="character-profile" hidden><div id="student-portrait" class="portrait" role="img"></div><div><span class="eyebrow">Твій персонаж</span><p id="character-name" class="character-name"></p><p id="character-fact" class="fact"></p></div></div><h3 id="student-role" class="role"></h3><p id="student-duty"></p><button id="ready" hidden>Мій крок готовий</button></section>
@@ -278,9 +301,6 @@ function renderQuest(state) {
  el('seal').disabled=!teamStarted(q.priests);
  el('break-seal').disabled=!teamStarted(q.breakers) || q.opened>=q.sealed;
  el('seal-counts').textContent='Закрито жерцями: '+q.sealed+' · Відкрито: '+q.opened+' · Залишилося: '+(q.sealed-q.opened);
- el('quest-result').hidden=!q.winner;
- const result=q.winner==='breakers'?'Храм відкрито! Перемогли Знищувачі проклять.':q.winner==='priests'?'Храм залишився закритим! Перемогли Стародавні жерці.':'';
- if(el('quest-result').textContent!==result)el('quest-result').textContent=result;
  if(waiting){
   const team=state.me.team, group=q[team], ready=teamStarted(group), priest=team==='priests';
   el('quest-wait').dataset.team=team;
@@ -295,7 +315,39 @@ function renderQuest(state) {
   el('waiting-progress').hidden=ready||Boolean(q.winner);
  }
 }
+function renderFinal(state) {
+ const winner=state.closed?null:state.quest?.winner;
+ const panel=el('finale');
+ if(!winner){
+  panel.hidden=true;
+  document.body.removeAttribute('data-finale');
+  return false;
+ }
+ const first=panel.hidden;
+ const priests=winner==='priests';
+ const ownVictory=state.me?.team===winner;
+ document.body.toggleAttribute('data-finale',true);
+ panel.hidden=false;
+ panel.dataset.winner=winner;
+ el('final-title').textContent=priests?'Перемогли Стародавні жерці!':'Перемогли Знищувачі проклять!';
+ el('final-story').textContent=priests
+  ? 'Остання брама встояла. Скриня залишилася в храмі під захистом жерців.'
+  : 'Остання печатка розтанула. Дослідники увійшли до скарбниці й відкрили скриню.';
+ if(state.host)el('final-note').textContent='';
+ else if(ownVictory)el('final-note').textContent=priests?'Ваша команда втримала храм. Скарб у безпеці!':'Ваша команда зняла всі печатки. Скарб знайдено!';
+ else el('final-note').textContent=priests?'Цього разу храм зберіг свою таємницю. Ваша експедиція завершилася біля запечатаної брами.':'Ваша варта тримала браму до останньої печатки. Цього разу дослідники дісталися скарбу.';
+ el('final-prize').hidden=!state.host&&!ownVictory;
+ el('final-close').hidden=!state.host||Boolean(state.demo);
+ el('final-score').textContent='Закрито печаток: '+state.quest.sealed+' · Відкрито: '+state.quest.opened;
+ for(const id of ['entry','notebook','quest-wait','quest-score','projector','student','character-badge','deck','task-board','seal-alert'])el(id).hidden=true;
+ if(first){
+  el('final-title').focus({preventScroll:true});
+  panel.scrollIntoView({block:'start'});
+ }
+ return true;
+}
 function render(state){
+ if(renderFinal(state))return;
  const compact = !state.host && !state.closed && (state.round > 1 || (state.round === 1 && state.me?.ready));
  const readyHadFocus = document.activeElement === el('ready');
  el('character-badge').hidden = !compact;
@@ -379,6 +431,7 @@ async function sync(action,extra={}){
     showLocation(null);
     el('notebook').hidden=el('character-badge').hidden=true;
     renderQuest({closed:true});
+    renderFinal({closed:true});
     el('student').hidden=el('projector').hidden=true;el('entry').hidden=false;
    }
    return;
@@ -426,10 +479,23 @@ el('finish').onclick=()=>{if(confirm('Завершити урок і оголо�
 el('ready').onclick=()=>sync('ready',{expected_round:roomState?.round});
 el('close').onclick=()=>{if(confirm('Закрити кімнату й прибрати її список учасників?'))sync('close')};
 el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(invite(roomState.code));message('Посилання скопійовано.')}catch{message('Виділи й скопіюй адресу над кнопками.')}};
+el('final-close').onclick=()=>el('close').onclick();
 const demoTeam=url.searchParams.get('demo');
-if(!hostMode&&!url.searchParams.has('room')&&Object.hasOwn(teams,demoTeam)){
+if(demoTeam==='final' && !hostMode && !url.searchParams.has('room')){
+ const winner=url.searchParams.get('winner')==='breakers'?'breakers':'priests';
+ render({host:true,demo:true,quest:{winner,sealed:5,opened:winner==='priests'?3:5}});
+}else if(!hostMode&&!url.searchParams.has('room')&&Object.hasOwn(teams,demoTeam)){
  const demo={host:false,round:1,closed:false,quest:{priests:{ready:0,total:2},breakers:{ready:0,total:2},sealed:3,opened:0,winner:null},me:{id:'demo-student',nick:demoTeam==='priests'?'Тестова учениця Марійка':'Тестовий учень Назар',team:demoTeam,slot:0,ready:false}};
  render(demo);
+ el('finale-preview').hidden=false;
+ const preview=winner=>{
+  demo.quest.winner=winner;
+  demo.quest.sealed=Math.max(3,demo.quest.sealed);
+  demo.quest.opened=winner==='breakers'?demo.quest.sealed:Math.min(demo.quest.opened,demo.quest.sealed-1);
+  render(demo);
+ };
+ el('preview-priest-win').onclick=()=>preview('priests');
+ el('preview-breaker-win').onclick=()=>preview('breakers');
  message('Демонстраційний перегляд. Готовність змінюється тільки в цій вкладці.');
  el('ready').onclick=()=>{demo.me.ready=true;render(demo)};
  el('notebook-done').onclick=()=>{demo.me.notebook_done=true;demo.quest[demoTeam].ready=1;el('demo-start-task').hidden=false;render(demo)};

@@ -1,8 +1,15 @@
 <!doctype html><html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Справа №009 · Спільний множник</title>
 <style>
 :root{--ink:#28251e;--paper:#fff3d6;--gold:#d7ad68;--green:#15484a;--red:#852d25}*{box-sizing:border-box}body{margin:0;background:#0c2e31;color:var(--ink);font:clamp(17px,2.2vw,23px)/1.5 system-ui,sans-serif}header,main{width:min(1060px,100%);margin:auto;padding:24px}header{color:#ffdfaa}h1,h2,h3{font-family:Georgia,serif;line-height:1.1}h1{font-size:clamp(39px,7vw,76px);margin:.2em 0}h2{color:var(--red);font-size:clamp(29px,5vw,48px);margin:.1em 0 .5em}h3{color:var(--green)}a,button{display:inline-block;color:white;background:var(--green);border:1px solid var(--gold);padding:.5em .8em;border-radius:8px;font:inherit;text-decoration:none;cursor:pointer}a:hover,button:hover{background:#266669}button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #cf7d2d;outline-offset:3px}nav,.actions{display:flex;flex-wrap:wrap;gap:8px}section{background:var(--paper);padding:clamp(15px,4vw,34px);border:4px double var(--gold);border-radius:16px;margin:0 0 20px;scroll-margin-top:10px}.eyebrow{font-size:.76em;letter-spacing:.13em;font-weight:700;text-transform:uppercase}.formula{font:700 clamp(23px,4.4vw,43px)/1.42 Georgia,serif;overflow-wrap:anywhere}.box,details,article{background:#fffaf0;border:1px solid #c9ad7c;border-radius:10px;padding:14px;margin:12px 0}summary{cursor:pointer;font-weight:750}.tiles{display:grid;grid-template-columns:2fr 1fr;column-gap:clamp(14px,5vw,60px);max-width:680px;margin:18px auto;transition:column-gap .4s}.tiles.joined{column-gap:0}.tile{display:grid;place-content:center;text-align:center;min-height:130px;padding:6px;border:2px solid #275c62;background:#cce3dc;cursor:grab}.tile+ .tile{background:#eed2a5;border-color:#92521e}.tile strong{font:700 clamp(22px,4vw,40px) Georgia,serif}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px}.cards article{margin:0}.cards h3{margin:.2em 0}.result{display:block;font-weight:700;color:var(--green);margin-top:10px}.bad{color:var(--red)}input{font:inherit;background:white;border:1px solid #957649;border-radius:6px;padding:8px;width:min(100%,10em)}[hidden]{display:none!important}.muted{font-size:.83em}footer{padding:16px;color:#ffe4b0;text-align:center}button[aria-pressed=true]{background:var(--red)}@media(max-width:500px){header,main{padding:12px}}@media(prefers-reduced-motion:reduce){.tiles{transition:none}}
+
+body{background:#100f32;background-image:radial-gradient(ellipse at 80% 0%,#522458 0,transparent 46%),radial-gradient(ellipse at 0 33%,#13394c 0,transparent 50%);color:#231e38}
+header{position:relative;isolation:isolate;color:#fff2ce;padding-block:38px 26px;overflow:hidden}.hero-art{position:absolute;z-index:-1;inset:0;pointer-events:none;background:radial-gradient(circle at 82% 25%,#fdda7d 0 24px,#efa35038 25px 48px,transparent 49px),linear-gradient(120deg,#111236 40%,#46255a80);border-radius:0 0 30px 30px}.hero-art::after{content:"";position:absolute;right:3%;bottom:0;width:50%;height:88%;background:repeating-linear-gradient(0deg,transparent 0 16px,#271c44 17px 20px),linear-gradient(90deg,#ab5a39 48%,#f4a854 49%);clip-path:polygon(50% 0,100% 100%,0 100%);opacity:.65}
+header h1{color:#ffe7a7;text-shadow:0 3px #160c29;max-width:740px}header p{max-width:720px;text-shadow:0 1px 4px #12102a}header nav a{background:#20204a}header nav a:hover{background:#59427a}
+section{border:1px solid #debb83;border-top:7px solid #edae55;background:#fff4db;box-shadow:0 12px 26px #07051e55}section:nth-child(2){border-top-color:#35b9a2}#safe{border-top-color:#ab7bf2}#exit{border-top-color:#fa8a77}
+h2{color:#60266d}h3{color:#254a61}.box,details,article{border-color:#ceb9da;background:#fffcf4}.tiles .tile{background:#bbece1;color:#164348;border-color:#1d6c6d}.tiles .tile+.tile{background:#ffd785;color:#542e22;border-color:#a65b26}
+.team-switch{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;margin:18px 0}.team-switch a{text-align:left;padding:16px;border:2px solid transparent;line-height:1.25}.team-switch a[data-team=priests]{background:#145852}.team-switch a[data-team=breakers]{background:#572a78}.team-switch a[aria-current=true]{border-color:#f7bf54;outline:2px solid #633b82}.team-switch small{display:block;margin:.3em 0;font-weight:500}.team-panel{border-radius:12px;padding:clamp(12px,3vw,25px);background:#edf9ec;border:1px solid #7eb7a5}.team-panel.breakers{background:#f5edff;border-color:#b58bd8}.team-panel article{border-left:5px solid #29927d}.team-panel.breakers article{border-left-color:#9b62c8}.team-panel .formula{margin:.25em 0}.team-panel h3{margin-top:0}.seal-options{display:flex;flex-wrap:wrap;gap:8px}.seal-options button{font-family:Georgia,serif}.seal-result{min-height:1.6em}.score{padding:8px 12px;background:white;border-radius:8px;font-weight:750}.treasure{background:#45245f;color:#ffedb6;border-color:#e5ac48}.treasure h3{color:#ffdf90}
 </style>
-<header><p class="eyebrow">Геометричне бюро · Алгебра · 7 клас</p><h1>Справа №009. Злам сейфа</h1><p>Розкладання многочленів на множники способом винесення спільного множника за дужки</p><nav aria-label="Етапи уроку"><a href="#model">Дослід</a><a href="#notes">Конспект</a><a href="#safe">Сейф</a><a href="#exit">Вихідний квиток</a></nav></header>
+<header><div class="hero-art" aria-hidden="true"></div><p class="eyebrow">Геометричне бюро · Алгебра · 7 клас</p><h1>Справа №009. Скарб храму</h1><p>Розкладання многочленів на множники способом винесення спільного множника за дужки</p><nav aria-label="Етапи уроку"><a href="#model">Дослід</a><a href="#notes">Конспект</a><a href="#safe">Командні місії</a><a href="#exit">Вихідний квиток</a></nav></header>
 <main>
 <section id="model"><h2>Два прямокутники, одна площа</h2><p>Обидва прямокутники мають висоту <strong>3x</strong>, де x &gt; 0. Їхні ширини — <strong>2x</strong> і <strong>3</strong>. Знайди площу кожного та запиши суму. Рисунок схематичний.</p>
 <div class="tiles" id="tiles"><div class="tile" id="target"><span>3x × 2x</span><strong id="left-area" hidden>6x²</strong></div><div class="tile" draggable="true" id="moving"><span>3x × 3</span><strong id="right-area" hidden>9x</strong></div></div>
@@ -10,11 +17,22 @@
 <div class="box" id="joined" hidden><p>Тепер висота всього прямокутника — <strong>3x</strong>. Яка його ширина? Як записати площу одним добутком?</p><details><summary>Звірити два записи</summary><p class="formula">6x² + 9x = 3x(2x + 3)</p><p>Площа та сама. У добутку спільна висота <strong>3x</strong> стоїть перед дужками, а сума ширин <strong>2x + 3</strong> — у дужках.</p></details></div></section>
 <section id="notes"><h2>Конспект у зошит</h2><p class="formula">ab + ac = a(b + c)</p><ol><li>Знайди НСД модулів числових коефіцієнтів.</li><li>Візьми змінні, спільні для всіх членів, у найменшому з їхніх степенів.</li><li>Поділи кожен член на знайдений одночлен. Запиши частки в дужках.</li><li>Перевір результат розкриттям дужок.</li></ol>
 <div class="box"><strong>Розбери разом із класом</strong><p class="formula">12a³b − 18a²b²</p><details><summary>Крок 1. Що винесемо?</summary><p><strong>6a²b</strong>. НСД чисел 12 і 18 дорівнює 6. Найменші показники a та b дорівнюють 2 і 1.</p></details><details><summary>Крок 2. Що залишиться в дужках?</summary><p class="formula">6a²b(2a − 3b)</p><p>Поділили обидва члени на 6a²b. Мінус залишається в частці другого члена.</p></details></div></section>
-<section id="safe"><h2>Чотири цифри сейфа</h2><p>Винеси найбільший спільний одночлен із додатним коефіцієнтом. Запиши <strong>чотири повні рівності</strong> в зошиті й добери цифри по порядку.</p>
+<section id="safe"><h2>Дві команди, один скарб</h2>
+<p>У храмі заховано скарб. Стародавні жерці мають відновити чотири печатки, а Знищувачі проклять — розшифрувати код сейфа. Оберіть команду й запишіть усі розклади в зошиті. Місію завершено, коли сайт підтвердить результат, а команда пояснить один розклад класу.</p>
+<div class="team-switch" aria-label="Обрати команду">
+<a href="#priests" data-team="priests" aria-current="true"><strong>☀ Стародавні жерці</strong><small>Захищають скарб · відновлюють печатки</small></a>
+<a href="#breakers" data-team="breakers"><strong>⚡ Знищувачі проклять</strong><small>Зламують сейф · знаходять чотири цифри</small></a>
+</div>
+<div class="team-panel" id="priests" data-mission="priests"><h3>Відновіть печатки скарбу</h3>
+<p>Для кожного напису знайдіть <strong>найбільший спільний одночлен із додатним коефіцієнтом</strong>. Спочатку запишіть повний розклад, потім натисніть на відповідну печатку.</p>
+<p class="score" id="seal-score" aria-live="polite">Печаток відновлено: 0 із 4</p>
+<div class="cards" id="seal-cards"></div>
+<div id="priest-victory" class="box treasure" hidden><h3>Скарб захищено</h3><p>Усі чотири печатки активні. Оберіть один розклад і поясніть класу, чому ваш множник є спільним для кожного члена.</p></div></div>
+<div class="team-panel breakers" id="breakers" data-mission="breakers" hidden><h3>Розшифруйте код сейфа</h3><p>Винеси найбільший спільний одночлен із додатним коефіцієнтом. Запиши <strong>чотири повні рівності</strong> в зошиті й добери цифри по порядку.</p>
 <div class="cards"><article><h3>А. Перший замок</h3><p class="formula">8x² + 12x</p><p>Цифра — коефіцієнт множника за дужками.</p></article><article><h3>Б. Степені</h3><p class="formula">15a³b − 10a²b²</p><p>Цифра — показник степеня a у множнику за дужками.</p></article><article><h3>В. Зниклий доданок</h3><p class="formula">7m² − 7m</p><p>Цифра — модуль вільного члена в дужках.</p></article><article><h3>Г. Три доданки</h3><p class="formula">18xy² − 12x²y + 6xy</p><p>Цифра — коефіцієнт множника за дужками.</p></article></div>
 <form id="code-form"><p><label for="code">Код сейфа</label></p><input id="code" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required placeholder="4 цифри"> <button>Відкрити сейф</button><output id="code-result" class="result" aria-live="polite"></output></form>
 <div id="unlocked" hidden><details><summary>Звірити розклади після відкриття</summary><p>А. 4x(2x + 3)<br>Б. 5a²b(3a − 2b)<br>В. 7m(m − 1)<br>Г. 6xy(3y − 2x + 1)</p></details>
-<h3>У сейфі — три записи. Знайди підробку</h3><p>Для кожного запису обери вердикт. Скористайся розкриттям дужок, якщо сумніваєшся.</p><div id="verdicts"></div></div></section>
+<h3>У сейфі — три записи. Знайди підробку</h3><p>Для кожного запису обери вердикт. Скористайся розкриттям дужок, якщо сумніваєшся.</p><div id="verdicts"></div></div></div></section>
 <section id="exit"><h2>Вихідний квиток</h2><p>Самостійно винеси найбільший спільний одночлен із додатним коефіцієнтом.</p><p class="formula">14p³ − 21p² + 7p</p><p>Одним реченням поясни, чому p² не можна винести за дужки.</p><details><summary>Звірити після виконання</summary><p class="formula">7p(2p² − 3p + 1)</p><p>В останньому члені 7p показник степеня p дорівнює 1, тому p² не є спільним одночленним множником.</p></details></section>
 </main>
 <script>
@@ -43,9 +61,63 @@ get('code-form').onsubmit = event => {
   const correct = get('code').value.trim() === '4216';
   const result = get('code-result');
   result.classList.toggle('bad', !correct);
-  result.textContent = correct ? 'Сейф відкрито. Всередині — нова картка!' : 'Код не підійшов. Перевір розклади й підказки до цифр.';
+  result.textContent = correct ? 'Сейф відкрито! Тепер перевірте три записи зі скарбу.' : 'Код не підійшов. Перевір розклади й підказки до цифр.';
   if (correct) get('unlocked').hidden = false;
 };
+const seals = [
+  ['12x² + 18x', ['3x','6x','6x²'], '6x', '6x(2x + 3)'],
+  ['14m³ − 21m²', ['7m²','7m³','14m²'], '7m²', '7m²(2m − 3)'],
+  ['20a²b + 15ab² − 5ab', ['5a','5ab²','5ab'], '5ab', '5ab(4a + 3b − 1)'],
+  ['16p⁴ − 24p³ + 8p²', ['8p²','8p³','4p²'], '8p²', '8p²(2p² − 3p + 1)']
+];
+const solvedSeals = new Set();
+for (const [index, [expression, options, answer, factorization]] of seals.entries()) {
+  const card = document.createElement('article');
+  const title = document.createElement('h3');
+  title.textContent = 'Печатка ' + (index + 1);
+  const formula = document.createElement('p');
+  formula.className = 'formula';
+  formula.textContent = expression;
+  const controls = document.createElement('div');
+  controls.className = 'seal-options';
+  const result = document.createElement('output');
+  result.className = 'result seal-result';
+  result.setAttribute('aria-live', 'polite');
+  for (const option of options) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = option;
+    button.onclick = () => {
+      const correct = option === answer;
+      result.classList.toggle('bad', !correct);
+      result.textContent = correct ? 'Печатка активна. ' + factorization : 'Перевір НСД коефіцієнтів і найменші степені спільних змінних.';
+      if (!correct) return;
+      solvedSeals.add(index);
+      for (const choice of controls.children) choice.disabled = true;
+      get('seal-score').textContent = 'Печаток відновлено: ' + solvedSeals.size + ' із 4';
+      get('priest-victory').hidden = solvedSeals.size !== 4;
+    };
+    controls.append(button);
+  }
+  card.append(title, formula, controls, result);
+  get('seal-cards').append(card);
+}
+function selectTeam(team) {
+  for (const link of document.querySelectorAll('[data-team]')) {
+    const active = link.dataset.team === team;
+    link.setAttribute('aria-current', String(active));
+    get(link.dataset.team).hidden = !active;
+  }
+}
+for (const link of document.querySelectorAll('[data-team]')) {
+  link.addEventListener('click', () => selectTeam(link.dataset.team));
+}
+function teamFromHash() {
+  const team = window.location.hash.slice(1);
+  if (team === 'priests' || team === 'breakers') selectTeam(team);
+}
+window.addEventListener('hashchange', teamFromHash);
+teamFromHash();
 const verdicts = [
   ['12x² + 18x = 3x(4x + 6)', 'partial', 'Рівність правильна. У дужках ще можна винести 2. Найбільший множник — 6x.'],
   ['8a² − 12a = 4a(2a − 12)', 'wrong', 'Підробка: −12a : 4a = −3. Правильно 4a(2a − 3).'],

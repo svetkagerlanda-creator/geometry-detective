@@ -75,7 +75,6 @@ body[data-finale] .scene{display:none}
 <p id="final-note"></p>
 <div id="final-prize" class="prize" hidden><span>Приз переможців</span><strong>Цього тижня — без домашнього завдання з алгебри!</strong></div>
 <p id="final-score" class="muted"></p>
-<button id="final-close" class="secondary" hidden>Закрити кімнату</button>
 </section>
 <section id="entry" class="panel">
 <h2 id="entry-title">Вхід до кімнати</h2>
@@ -341,7 +340,6 @@ function renderFinal(state) {
  else if(ownVictory)el('final-note').textContent=priests?'Ваша команда втримала храм. Скарб у безпеці!':'Ваша команда зняла всі печатки. Скарб знайдено!';
  else el('final-note').textContent=priests?'Цього разу храм зберіг свою таємницю. Ваша експедиція завершилася біля запечатаної брами.':'Ваша варта тримала браму до останньої печатки. Цього разу дослідники дісталися скарбу.';
  el('final-prize').hidden=!state.host&&!ownVictory;
- el('final-close').hidden=!state.host||Boolean(state.demo);
  el('final-score').textContent='Закрито печаток: '+state.quest.sealed+' · Відкрито: '+state.quest.opened;
  for(const id of ['entry','notebook','quest-wait','quest-score','projector','student','character-badge','deck','task-board','seal-alert'])el(id).hidden=true;
  if(first){
@@ -483,7 +481,6 @@ el('finish').onclick=()=>{if(confirm('Завершити урок і оголо�
 el('ready').onclick=()=>sync('ready',{expected_round:roomState?.round});
 el('close').onclick=()=>{if(confirm('Закрити кімнату й прибрати її список учасників?'))sync('close')};
 el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(invite(roomState.code));message('Посилання скопійовано.')}catch{message('Виділи й скопіюй адресу над кнопками.')}};
-el('final-close').onclick=()=>el('close').onclick();
 const demoTeam=url.searchParams.get('demo');
 if(demoTeam==='final' && !hostMode && !url.searchParams.has('room')){
  const winner=url.searchParams.get('winner')==='breakers'?'breakers':'priests';

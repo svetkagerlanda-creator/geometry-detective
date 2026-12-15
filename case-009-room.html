@@ -1,0 +1,115 @@
+<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Скарб храму · Спільна кімната</title><style>
+:root{color-scheme:dark;--ivory:#fff3d7;--gold:#ffd082;--edge:#ad87ab;--green:#153e3d;--purple:#492968}*{box-sizing:border-box}body{margin:0;color:var(--ivory);background:radial-gradient(ellipse at 85% 0,#58304e,transparent 65%),#17152e;font:clamp(17px,2vw,22px)/1.45 system-ui,sans-serif;min-height:100vh}main{max-width:1150px;margin:auto;padding:clamp(14px,4vw,40px)}h1,h2,h3{font-family:Georgia,serif;line-height:1.1}h1{font-size:clamp(38px,7vw,78px);margin:.18em 0;color:var(--gold)}h2{font-size:clamp(26px,4vw,42px);margin:.25em 0}h3{margin:.3em 0}.panel,.team{padding:clamp(14px,3vw,25px);border:1px solid var(--edge);border-radius:14px;background:#25203e;margin:16px 0}.actions,.entry{display:flex;flex-wrap:wrap;align-items:end;gap:10px}.entry label{flex:1 1 170px}.entry input{display:block;width:100%;margin-top:5px}input,button,a.action{font:inherit;padding:9px 13px;border-radius:8px;border:1px solid var(--gold)}input{background:#18142c;color:white}button,a.action{background:#f1bc64;color:#261b25;font-weight:700;cursor:pointer;text-decoration:none}button.secondary{background:#33264d;color:var(--ivory)}button:disabled{opacity:.55;cursor:not-allowed}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #f9c886;outline-offset:3px}.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,305px),1fr));gap:14px}.team{margin:0;background:var(--green)}.team.breakers{background:var(--purple)}.eyebrow{letter-spacing:.12em;font-size:.75em;text-transform:uppercase;color:#ffd991}.code{letter-spacing:.13em;font:700 clamp(28px,6vw,54px) ui-monospace,monospace;color:var(--gold)}.muted{opacity:.87;font-size:.88em}.error{color:#ffc0ae}.roster{padding:0;list-style:none}.roster li{padding:7px 0;border-bottom:1px solid #ffffff2c;overflow-wrap:anywhere}.bar{width:100%;accent-color:#ffd082;height:20px}.card{max-width:640px}.role{font-size:clamp(26px,5vw,44px);color:var(--gold)}.line{word-break:break-all;font-size:.83em}#status{min-height:1.5em}[hidden]{display:none!important}
+</style></head><body><main><header><span class="eyebrow">Геометричне бюро · Алгебра · Справа №009</span><h1>Скарб храму</h1></header>
+<section id="entry" class="panel">
+<h2 id="entry-title">Вхід до кімнати</h2>
+<form id="join" class="entry"><label>Код кімнати<input id="code" required maxlength="8" pattern="[A-Fa-f0-9]{8}" autocapitalize="characters" autocomplete="off"></label><label>Ім’я або псевдонім<input id="nick" maxlength="24" required autocomplete="off"></label><button>Увійти</button></form>
+<div id="host-entry" hidden><p>Відкрий цей екран на проєкторі. Учні приєднаються зі своїх телефонів.</p><button id="create">Створити кімнату</button></div>
+<p id="projector-link"><a href="?host=1">Відкрити екран учителя</a></p>
+</section>
+<section id="projector" hidden><div class="panel"><span class="eyebrow">Код кімнати</span><div id="room-code" class="code"></div><p class="line" id="invite"></p><div class="actions"><button id="copy" class="secondary">Скопіювати посилання</button><button id="start">Провести жеребкування</button><button id="next" hidden>Наступний раунд</button><button id="close" class="secondary">Закрити кімнату</button></div><p id="host-hint"></p></div><div id="lobby" class="panel"><h2>Учасники</h2><ul id="lobby-list" class="roster"></ul></div><div id="teams" class="teams" hidden></div></section>
+<section id="student" class="panel card" hidden><span class="eyebrow" id="student-round"></span><h2 id="student-team"></h2><p id="student-name"></p><h3 id="student-role" class="role"></h3><p id="student-duty"></p><button id="ready" hidden>Мій крок готовий</button></section>
+<p id="status" role="status" aria-live="polite"></p></main>
+<script>
+const endpoint="https://osafkurfqvxgtgynmnlm.supabase.co/functions/v1/bureau009-room";
+const el=id=>document.getElementById(id);
+const url=new URL(window.location.href);
+const hostMode=url.searchParams.get('host')==='1';
+const savedKey='bureau009-session-'+(hostMode?'host':url.searchParams.get('room')||'manual');
+let session;
+try { session=JSON.parse(sessionStorage.getItem(savedKey))||null; } catch { session=null; }
+let roomState=null, busy=false, offline=false;
+const teams={
+ priests:{label:'☀ Стародавні жерці',goal:'Захищають скарб',roles:['Хранитель чисел','Читець рун','Майстер печаток','Вартовий скарбу']},
+ breakers:{label:'⚡ Знищувачі проклять',goal:'Зламують сейф',roles:['Дешифрувальник чисел','Мисливець за рунами','Зломник замків','Ловець помилок']}
+};
+const duties=['Знайди спільний числовий множник і поясни команді свій вибір.','Визнач спільні змінні та найменші показники їхніх степенів.','Поділи члени на спільний множник і склади вираз у дужках.','Перевір командний запис розкриттям дужок.'];
+const roleIndex=(member,round)=>(member.slot+round-1)%4;
+el('join').hidden=hostMode;
+el('projector-link').hidden=hostMode || url.searchParams.has('room');
+el('host-entry').hidden=!hostMode;
+el('entry-title').textContent=hostMode?'Екран учителя':'Вхід до кімнати';
+el('code').value=(url.searchParams.get('room')||'').toUpperCase();
+function message(text,error=false){el('status').textContent=text;el('status').classList.toggle('error',error)}
+function invite(code){const link=new URL(location.pathname,location.origin);link.searchParams.set('room',code);return link.href}
+function textNode(tag,text,cls){const node=document.createElement(tag);node.textContent=text;if(cls)node.className=cls;return node}
+function render(state){
+ if(state.closed){
+  sessionStorage.removeItem(savedKey);session=null;roomState=null;
+  el('projector').hidden=el('student').hidden=true;el('entry').hidden=false;
+  message('Кімнату закрито.');return;
+ }
+ el('entry').hidden=true;
+ el('projector').hidden=!state.host;
+ el('student').hidden=state.host;
+ if(!state.host){
+  const member=state.me;
+  el('student-round').textContent=state.round?'Раунд '+state.round:'Вхід підтверджено';
+  el('student-name').textContent=member.nick;
+  el('ready').hidden=!state.round;
+  el('ready').disabled=member.ready;
+  el('ready').textContent=member.ready?'✓ Крок підтверджено':'Мій крок готовий';
+  el('student-team').textContent=state.round?teams[member.team].label:'Очікуємо жеребкування';
+  el('student-role').textContent=state.round?teams[member.team].roles[roleIndex(member,state.round)]:'';
+  el('student-duty').textContent=state.round?duties[roleIndex(member,state.round)]:'Картка з’явиться, коли вчитель розподілить команди.';
+  return;
+ }
+ el('room-code').textContent=state.code;el('invite').textContent=invite(state.code);
+ el('lobby').hidden=Boolean(state.round);el('teams').hidden=!state.round;
+ el('start').hidden=Boolean(state.round);el('start').disabled=state.members.length<2;
+ el('next').hidden=!state.round;el('next').disabled=!state.members.every(m=>m.ready);
+ el('host-hint').textContent=state.round?'Раунд '+state.round+' · учні підтверджують свої кроки з телефонів.':'Приєдналися '+state.members.length+' учнів. Запусти жеребкування, коли всі на місці.';
+ el('lobby-list').replaceChildren(...state.members.map(m=>textNode('li',m.nick)));
+ el('teams').replaceChildren(...Object.entries(teams).map(([id,team])=>{
+  const group=state.members.filter(m=>m.team===id), ready=group.filter(m=>m.ready).length;
+  const pane=textNode('article','','team '+id), bar=document.createElement('progress'), list=textNode('ul','','roster');
+  bar.className='bar';bar.max=group.length||1;bar.value=ready;bar.setAttribute('aria-label',team.label+' · готовність');
+  pane.append(textNode('h2',team.label),textNode('p',team.goal),textNode('strong','Готові '+ready+' із '+group.length),bar);
+  for(const member of group){const index=roleIndex(member,state.round);list.append(textNode('li',(member.ready?'✓ ':'○ ')+member.nick+' · '+team.roles[index]));}
+  pane.append(list);return pane;
+ }));
+}
+async function sync(action,extra={}){
+ if(busy||!session)return;
+ busy=true;
+ try{
+  const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,room:session.room,credential:session.key,...extra}),signal:AbortSignal.timeout(8000)});
+  const data=await response.json();
+  if(data.error||!response.ok){
+   message(data.error||'Не вдалося з’єднатися з кімнатою.',true);
+   if(action==='state'&&data.error&&/Кімнату не знайдено|Спочатку увійди/.test(data.error)){
+    sessionStorage.removeItem(savedKey);session=null;roomState=null;
+    el('student').hidden=el('projector').hidden=true;el('entry').hidden=false;
+   }
+   return;
+  }
+  session.room=data.code;
+  sessionStorage.setItem(savedKey,JSON.stringify(session));
+  roomState=data;
+  if(action!=='state'||offline)message('');
+  offline=false;render(data);
+ }catch{
+  offline=true;message('З’єднання перервалося. Спробуй ще раз. Якщо ти вже в кімнаті, табло відновиться автоматично.',true);
+ }finally{busy=false;}
+}
+el('create').onclick=()=>{
+ if(busy)return;
+ session=session||{key:crypto.randomUUID(),room:''};
+ sync('create');
+};
+el('join').onsubmit=event=>{
+ event.preventDefault();if(busy)return;
+ const room=el('code').value.trim().toUpperCase(),nick=el('nick').value.trim();
+ if(!nick){message('Введи ім’я або псевдонім.',true);return;}
+ if(!session||session.room!==room)session={key:crypto.randomUUID(),room};
+ sync('join',{nick});
+};
+el('start').onclick=()=>sync('start');
+el('next').onclick=()=>sync('next',{expected_round:roomState?.round});
+el('ready').onclick=()=>sync('ready',{expected_round:roomState?.round});
+el('close').onclick=()=>{if(confirm('Закрити кімнату й прибрати її список учасників?'))sync('close')};
+el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(invite(roomState.code));message('Посилання скопійовано.')}catch{message('Виділи й скопіюй адресу над кнопками.')}};
+if(session?.room)sync('state');
+setInterval(()=>{if(roomState&&!roomState.closed&&!document.hidden)sync('state');},2800);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&roomState&&!roomState.closed)sync('state')});
+</script></body></html>

@@ -40,6 +40,7 @@ body[data-location] .scene:after{background:linear-gradient(0deg,#110f23e8 0%,#1
 .character-badge strong{color:#ffe4aa}
 #student.round-controls :is(#student-team,#student-name,#student-profile){display:none}
 @media(max-width:380px){body[data-live] .scene:has(.character-badge:not([hidden])){padding-left:12px}.scene:has(.character-badge:not([hidden])) .eyebrow{letter-spacing:.04em}}
+.quest-wait{min-height:220px;background:linear-gradient(145deg,#18453f,#19273a)}.quest-wait[data-team=breakers]{background:radial-gradient(ellipse at 50% 0,#96614c,#3d2940 55%,#231d32)}.room-symbol{font-size:2.5rem}.quest-wait progress{display:block;max-width:420px}#quest-result{font-size:1.2em;color:var(--gold)}
 </style></head><body><main><header class="scene"><span class="eyebrow">Пригоди в Алгебраїтії · Алгебра</span><h1 id="scene-title">Скарб храму</h1><p id="scene-description">Стародавні жерці бережуть скарб. Знищувачі проклять шукають шлях до сейфа.</p><aside id="character-badge" class="character-badge" aria-label="Твоя картка персонажа" hidden><div id="badge-portrait" class="portrait" aria-hidden="true"></div><div><strong id="badge-character"></strong><span id="badge-student"></span></div></aside></header>
 <section id="entry" class="panel">
 <h2 id="entry-title">Вхід до кімнати</h2>
@@ -63,8 +64,15 @@ body[data-location] .scene:after{background:linear-gradient(0deg,#110f23e8 0%,#1
 <details><summary>3. Поділи кожен член на 3x і запиши добуток</summary><p>6x² : 3x = <strong>2x</strong>, а (−9x) : 3x = <strong>−3</strong>. Отримані частки записуємо в дужках.</p><p class="example"><strong>6x² − 9x = 3x(2x − 3)</strong></p></details>
 <details><summary>4. Перевір розкриттям дужок</summary><p>Множимо 3x на кожен член у дужках: 3x · 2x = 6x², а 3x · (−3) = −9x. Отримали початковий вираз <strong>6x² − 9x</strong>.</p></details>
 </div>
+<button id="notebook-done" hidden>Конспект записано. Готова / готовий!</button>
 </section>
-<section id="projector" hidden><div class="panel"><span class="eyebrow">Код кімнати</span><div id="room-code" class="code"></div><p class="line" id="invite"></p><div class="actions"><button id="copy" class="secondary">Скопіювати посилання</button><button id="start">Провести жеребкування</button><button id="next" hidden>Наступний раунд</button><button id="close" class="secondary">Закрити кімнату</button></div><p id="host-hint"></p></div><div id="lobby" class="panel"><h2>Учасники</h2><ul id="lobby-list" class="roster"></ul></div><div id="teams" class="teams" hidden></div></section>
+<section id="quest-wait" class="panel quest-wait" tabindex="-1" hidden>
+<span class="room-symbol" id="room-symbol" aria-hidden="true"></span><h2 id="waiting-title"></h2>
+<p id="waiting-status" role="status"></p><progress id="waiting-progress" class="bar" aria-label="Готовність своєї команди"></progress>
+</section>
+<section id="quest-score" class="panel" hidden><h2>Печатки храму</h2><p id="seal-counts"></p><p id="quest-result" role="status" hidden></p></section>
+<section id="projector" hidden><div class="panel"><span class="eyebrow">Код кімнати</span><div id="room-code" class="code"></div><p class="line" id="invite"></p><div class="actions"><button id="copy" class="secondary">Скопіювати посилання</button><button id="start">Провести жеребкування</button><button id="finish" hidden>Завершити урок</button><button id="close" class="secondary">Закрити кімнату</button></div><p id="host-hint"></p><div class="actions" id="seal-controls" hidden>
+<button id="seal">Зарахувати печатку жерців</button><button id="break-seal">Зарахувати відкриття печатки</button></div></div><div id="lobby" class="panel"><h2>Учасники</h2><ul id="lobby-list" class="roster"></ul></div><div id="teams" class="teams" hidden></div></section>
 <section id="student" class="panel card" hidden><span class="eyebrow" id="student-round"></span><h2 id="student-team"></h2><p id="student-name"></p><div id="student-profile" class="character-profile" hidden><div id="student-portrait" class="portrait" role="img"></div><div><span class="eyebrow">Твій персонаж</span><p id="character-name" class="character-name"></p><p id="character-fact" class="fact"></p></div></div><h3 id="student-role" class="role"></h3><p id="student-duty"></p><button id="ready" hidden>Мій крок готовий</button></section>
 <details class="panel deck" id="deck" hidden><summary>Переглянути всі 40 персонажів</summary><div id="deck-content"></div></details><p id="status" role="status" aria-live="polite"></p></main>
 <script>
@@ -127,11 +135,49 @@ function showLocation(team){
   el('scene-title').textContent=place?.title||'Скарб храму';
   el('scene-description').textContent=place?.description||'Стародавні жерці бережуть скарб. Знищувачі проклять шукають шлях до сейфа.';
 }
+function teamStarted(group) {
+ return group.total>0 && group.ready===group.total;
+}
+function renderQuest(state) {
+ const q=state.quest;
+ const live=Boolean(state.round && !state.closed && q);
+ const waiting=live && !state.host && Boolean(state.me?.notebook_done);
+ el('notebook-done').hidden=!live || state.host || !state.me?.ready || waiting;
+ el('quest-wait').hidden=!waiting;
+ el('quest-score').hidden=!live || (!state.host && !waiting && !q?.winner);
+ el('finish').hidden=!live || !state.host || Boolean(q?.winner);
+ el('seal-controls').hidden=!live || !state.host || Boolean(q?.winner);
+ if(!live)return;
+ el('seal').disabled=!teamStarted(q.priests);
+ el('break-seal').disabled=!teamStarted(q.breakers) || q.opened>=q.sealed;
+ el('seal-counts').textContent='Закрито жерцями: '+q.sealed+' · Відкрито: '+q.opened+' · Залишилося: '+(q.sealed-q.opened);
+ el('quest-result').hidden=!q.winner;
+ const result=q.winner==='breakers'?'Храм відкрито! Перемогли Знищувачі проклять.':q.winner==='priests'?'Храм залишився закритим! Перемогли Стародавні жерці.':'';
+ if(el('quest-result').textContent!==result)el('quest-result').textContent=result;
+ if(waiting){
+  const team=state.me.team, group=q[team], ready=teamStarted(group), priest=team==='priests';
+  el('quest-wait').dataset.team=team;
+  el('room-symbol').textContent=priest?'🏛️':'⛺';
+  el('waiting-title').textContent=priest?'Зала храму':'Намет дослідників';
+  const status=q.winner?'Урок завершено.':ready
+    ? (priest?'Уся команда готова. Починайте захищати храм!':'Уся команда готова. Починайте експедицію!'+(q.sealed===q.opened?' Щойно з’явиться печатка, її можна буде відкрити.':''))
+    : 'Чекаємо, поки всі у твоїй команді запишуть конспект. Готові '+group.ready+' з '+group.total+'.';
+  if(el('waiting-status').textContent!==status)el('waiting-status').textContent=status;
+  el('waiting-progress').max=group.total||1;
+  el('waiting-progress').value=group.ready;
+  el('waiting-progress').hidden=ready||Boolean(q.winner);
+ }
+}
 function render(state){
  const compact = !state.host && !state.closed && (state.round > 1 || (state.round === 1 && state.me?.ready));
  const readyHadFocus = document.activeElement === el('ready');
  el('character-badge').hidden = !compact;
- el('notebook').hidden = state.closed || !state.round || (!state.host && !compact);
+ const questFocused=document.activeElement===el('notebook-done');
+ const q=state.quest;
+ const eitherTeamStarted=q && (teamStarted(q.priests) || teamStarted(q.breakers));
+ el('notebook').hidden=state.closed || !state.round || Boolean(state.host ? eitherTeamStarted || q?.winner : !compact || state.me?.notebook_done);
+ renderQuest(state);
+ if(questFocused && !el('quest-wait').hidden)el('quest-wait').focus();
  showLocation(!state.host&&!state.closed&&state.round>0?state.me?.team:null);
  document.body.toggleAttribute('data-live',!state.closed);
  el('deck').hidden=!hostMode||!state.closed;
@@ -176,19 +222,19 @@ function render(state){
  el('room-code').textContent=state.code;el('invite').textContent=invite(state.code);
  el('lobby').hidden=Boolean(state.round);el('teams').hidden=!state.round;
  el('start').hidden=Boolean(state.round);el('start').disabled=state.members.length<2;
- el('next').hidden=!state.round;el('next').disabled=!state.members.every(m=>m.ready);
- el('host-hint').textContent=state.round?'Раунд '+state.round+' · учні підтверджують свої кроки з телефонів.':'Приєдналися '+state.members.length+' учнів. Запусти жеребкування, коли всі на місці.';
+
+ el('host-hint').textContent=state.round?'Кожна команда стартує, щойно всі її учасники запишуть конспект. Зараховуй по одній печатці за виконане завдання.':'Приєдналися '+state.members.length+' учнів. Запусти жеребкування, коли всі на місці.';
  el('lobby-list').replaceChildren(...state.members.map(m=>textNode('li',m.nick)));
  el('teams').replaceChildren(...Object.entries(teams).map(([id,team])=>{
-  const group=state.members.filter(m=>m.team===id), ready=group.filter(m=>m.ready).length;
+  const group=state.members.filter(m=>m.team===id), ready=group.filter(m=>m.notebook_done).length;
   const pane=textNode('article','','team '+id), bar=document.createElement('progress'), list=textNode('ul','','roster');
   bar.className='bar';bar.max=group.length||1;bar.value=ready;bar.setAttribute('aria-label',team.label+' · готовність');
   const heading=textNode('h2','','team-title');
   const crest=textNode('span',team.symbol,'crest');
   crest.setAttribute('aria-hidden','true');
   heading.append(crest,textNode('span',team.label));
-  pane.append(heading,textNode('p',team.goal),textNode('strong','Готові '+ready+' із '+group.length),bar);
-  for(const member of group){const index=roleIndex(member,state.round);list.append(textNode('li',(member.ready?'✓ ':'○ ')+member.nick+' · '+team.roles[index]));}
+  pane.append(heading,textNode('p',team.goal),textNode('strong',(group.length>0&&ready===group.length?'Команда стартувала · ':'')+'Готові '+ready+' із '+group.length),bar);
+  for(const member of group){const index=roleIndex(member,state.round);list.append(textNode('li',(member.notebook_done?'✓ ':'○ ')+member.nick+' · '+team.roles[index]));}
   pane.append(list);return pane;
  }));
 }
@@ -204,6 +250,7 @@ async function sync(action,extra={}){
     sessionStorage.removeItem(savedKey);session=null;roomState=null;
     showLocation(null);
     el('notebook').hidden=el('character-badge').hidden=true;
+    renderQuest({closed:true});
     el('student').hidden=el('projector').hidden=true;el('entry').hidden=false;
    }
    return;
@@ -230,16 +277,20 @@ el('join').onsubmit=event=>{
  sync('join',{nick});
 };
 el('start').onclick=()=>sync('start');
-el('next').onclick=()=>sync('next',{expected_round:roomState?.round});
+el('notebook-done').onclick=()=>sync('notebook_done');
+el('seal').onclick=()=>sync('seal',{expected_round:roomState.quest.sealed+1});
+el('break-seal').onclick=()=>sync('break_seal',{expected_round:roomState.quest.opened+1});
+el('finish').onclick=()=>{if(confirm('Завершити урок і оголосити переможців?'))sync('finish')};
 el('ready').onclick=()=>sync('ready',{expected_round:roomState?.round});
 el('close').onclick=()=>{if(confirm('Закрити кімнату й прибрати її список учасників?'))sync('close')};
 el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(invite(roomState.code));message('Посилання скопійовано.')}catch{message('Виділи й скопіюй адресу над кнопками.')}};
 const demoTeam=url.searchParams.get('demo');
 if(!hostMode&&!url.searchParams.has('room')&&Object.hasOwn(teams,demoTeam)){
- const demo={host:false,round:1,closed:false,me:{nick:demoTeam==='priests'?'Тестова учениця Марійка':'Тестовий учень Назар',team:demoTeam,slot:0,ready:false}};
+ const demo={host:false,round:1,closed:false,quest:{priests:{ready:0,total:2},breakers:{ready:0,total:2},sealed:0,opened:0,winner:null},me:{nick:demoTeam==='priests'?'Тестова учениця Марійка':'Тестовий учень Назар',team:demoTeam,slot:0,ready:false}};
  render(demo);
  message('Демонстраційний перегляд. Готовність змінюється тільки в цій вкладці.');
  el('ready').onclick=()=>{demo.me.ready=true;render(demo)};
+ el('notebook-done').onclick=()=>{demo.me.notebook_done=true;demo.quest[demoTeam].ready=1;render(demo)};
 }else if(session?.room)sync('state');
 setInterval(()=>{if(roomState&&!roomState.closed&&!document.hidden)sync('state');},2800);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&roomState&&!roomState.closed)sync('state')});

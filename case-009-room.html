@@ -1,6 +1,24 @@
-<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Скарб храму · Спільна кімната</title><style>
+<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Скарб храму · Спільна кімната</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet"><style>
 :root{color-scheme:dark;--ivory:#fff3d7;--gold:#ffd082;--edge:#ad87ab;--green:#153e3d;--purple:#492968}*{box-sizing:border-box}body{margin:0;color:var(--ivory);background:radial-gradient(ellipse at 85% 0,#58304e,transparent 65%),#17152e;font:clamp(17px,2vw,22px)/1.45 system-ui,sans-serif;min-height:100vh}main{max-width:1150px;margin:auto;padding:clamp(14px,4vw,40px)}h1,h2,h3{font-family:Georgia,serif;line-height:1.1}h1{font-size:clamp(38px,7vw,78px);margin:.18em 0;color:var(--gold)}h2{font-size:clamp(26px,4vw,42px);margin:.25em 0}h3{margin:.3em 0}.panel,.team{padding:clamp(14px,3vw,25px);border:1px solid var(--edge);border-radius:14px;background:#25203e;margin:16px 0}.actions,.entry{display:flex;flex-wrap:wrap;align-items:end;gap:10px}.entry label{flex:1 1 170px}.entry input{display:block;width:100%;margin-top:5px}input,button,a.action{font:inherit;padding:9px 13px;border-radius:8px;border:1px solid var(--gold)}input{background:#18142c;color:white}button,a.action{background:#f1bc64;color:#261b25;font-weight:700;cursor:pointer;text-decoration:none}button.secondary{background:#33264d;color:var(--ivory)}button:disabled{opacity:.55;cursor:not-allowed}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #f9c886;outline-offset:3px}.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,305px),1fr));gap:14px}.team{margin:0;background:var(--green)}.team.breakers{background:var(--purple)}.eyebrow{letter-spacing:.12em;font-size:.75em;text-transform:uppercase;color:#ffd991}.code{letter-spacing:.13em;font:700 clamp(28px,6vw,54px) ui-monospace,monospace;color:var(--gold)}.muted{opacity:.87;font-size:.88em}.error{color:#ffc0ae}.roster{padding:0;list-style:none}.roster li{padding:7px 0;border-bottom:1px solid #ffffff2c;overflow-wrap:anywhere}.bar{width:100%;accent-color:#ffd082;height:20px}.card{max-width:640px}.role{font-size:clamp(26px,5vw,44px);color:var(--gold)}.line{word-break:break-all;font-size:.83em}#status{min-height:1.5em}[hidden]{display:none!important}
-</style></head><body><main><header><span class="eyebrow">Геометричне бюро · Алгебра · Справа №009</span><h1>Скарб храму</h1></header>
+
+:root{--sand:#ffdfa2;--night:#16152b;--priest:#13645d;--breaker:#60388a}
+body{font-family:"Golos Text",system-ui,sans-serif;background:radial-gradient(ellipse at 92% 1%,#503252,transparent 52%),radial-gradient(ellipse at 1% 65%,#133831,transparent 54%),#141225}
+h1,h2,h3,.code{font-family:"Cormorant Garamond",Georgia,serif;font-weight:700}
+.scene{position:relative;isolation:isolate;min-height:clamp(232px,36vw,470px);display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(19px,5vw,60px);border:1px solid #ad7f56;border-radius:20px;overflow:hidden;background:#29213d;box-shadow:0 16px 60px #07061390;margin-bottom:20px}
+.scene:before{content:"";position:absolute;inset:0;z-index:-2;background:#3b2c4d url("assets/bureau009-temple.png") center 48%/cover no-repeat}
+.scene:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#16132cee 0%,#19142aad 43%,#17132924 100%),linear-gradient(0deg,#151127dd 0%,transparent 75%)}
+.scene h1{font-size:clamp(44px,8vw,94px);line-height:.93;margin:.16em 0;color:#ffe1a5;text-shadow:0 2px 16px #211226}
+.scene p{margin:.5em 0 0;max-width:33ch;color:#fff0cd}.scene .eyebrow{font-size:.67em;font-weight:700;letter-spacing:.13em}
+body[data-live] .scene{min-height:135px;padding-block:16px;margin-bottom:12px}body[data-live] .scene h1{font-size:clamp(34px,5vw,63px)}body[data-live] .scene p{display:none}
+.panel,.team{border:1px solid #8d6870;background:#25203a;box-shadow:0 8px 30px #07061057;position:relative}
+.panel:before,.team:before{content:"";display:block;height:3px;position:absolute;top:0;left:22px;right:22px;background:linear-gradient(90deg,transparent,#e4b36d,transparent)}
+.team{background:linear-gradient(145deg,#1a5851,#173637);border-color:#5ba697}.team.breakers{background:linear-gradient(145deg,#624082,#332349);border-color:#9b78bd}
+.team-title{display:flex;align-items:center;gap:.55em}.crest{flex:none;display:grid;place-items:center;width:1.6em;aspect-ratio:1;border:1px solid currentColor;border-radius:50%;color:#ffe09b;font:700 .9em Georgia,serif;background:#141b3380}
+.card[data-team=priests]{background:linear-gradient(145deg,#18564f,#1b303a);border-color:#64b1a0}.card[data-team=breakers]{background:linear-gradient(145deg,#563475,#2d2043);border-color:#ad89c9}
+.role{color:#ffe4aa;font-size:clamp(30px,5vw,54px)}.bar{display:block;margin-top:7px;height:24px}.breakers .bar{accent-color:#d4a0ff}.priests .bar{accent-color:#81e0c6}
+button,a.action{background:linear-gradient(150deg,#ffdc8d,#dea55f);border-color:#ffd08a;color:#29203a}button.secondary{background:#362947;border-color:#977c98;color:#fff0d8}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #ffdb8d;outline-offset:4px}
+@media(max-width:520px){.scene:before{background-position:61% center}.scene:after{background:linear-gradient(0deg,#151127f2,#24163240)}}
+</style></head><body><main><header class="scene"><span class="eyebrow">Геометричне бюро · Алгебра · Справа №009</span><h1>Скарб храму</h1><p>Стародавні жерці бережуть скарб. Знищувачі проклять шукають шлях до сейфа.</p></header>
 <section id="entry" class="panel">
 <h2 id="entry-title">Вхід до кімнати</h2>
 <form id="join" class="entry"><label>Код кімнати<input id="code" required maxlength="8" pattern="[A-Fa-f0-9]{8}" autocapitalize="characters" autocomplete="off"></label><label>Ім’я або псевдонім<input id="nick" maxlength="24" required autocomplete="off"></label><button>Увійти</button></form>
@@ -20,8 +38,8 @@ let session;
 try { session=JSON.parse(sessionStorage.getItem(savedKey))||null; } catch { session=null; }
 let roomState=null, busy=false, offline=false;
 const teams={
- priests:{label:'☀ Стародавні жерці',goal:'Захищають скарб',roles:['Хранитель чисел','Читець рун','Майстер печаток','Вартовий скарбу']},
- breakers:{label:'⚡ Знищувачі проклять',goal:'Зламують сейф',roles:['Дешифрувальник чисел','Мисливець за рунами','Зломник замків','Ловець помилок']}
+ priests:{label:'Стародавні жерці',symbol:'☀',goal:'Захищають скарб',roles:['Хранитель чисел','Читець рун','Майстер печаток','Вартовий скарбу']},
+ breakers:{label:'Знищувачі проклять',symbol:'ϟ',goal:'Зламують сейф',roles:['Дешифрувальник чисел','Мисливець за рунами','Зломник замків','Ловець помилок']}
 };
 const duties=['Знайди спільний числовий множник і поясни команді свій вибір.','Визнач спільні змінні та найменші показники їхніх степенів.','Поділи члени на спільний множник і склади вираз у дужках.','Перевір командний запис розкриттям дужок.'];
 const roleIndex=(member,round)=>(member.slot+round-1)%4;
@@ -34,6 +52,7 @@ function message(text,error=false){el('status').textContent=text;el('status').cl
 function invite(code){const link=new URL(location.pathname,location.origin);link.searchParams.set('room',code);return link.href}
 function textNode(tag,text,cls){const node=document.createElement(tag);node.textContent=text;if(cls)node.className=cls;return node}
 function render(state){
+ document.body.toggleAttribute('data-live',!state.closed);
  if(state.closed){
   sessionStorage.removeItem(savedKey);session=null;roomState=null;
   el('projector').hidden=el('student').hidden=true;el('entry').hidden=false;
@@ -44,6 +63,7 @@ function render(state){
  el('student').hidden=state.host;
  if(!state.host){
   const member=state.me;
+  el('student').dataset.team=member.team||'';
   el('student-round').textContent=state.round?'Раунд '+state.round:'Вхід підтверджено';
   el('student-name').textContent=member.nick;
   el('ready').hidden=!state.round;
@@ -64,7 +84,11 @@ function render(state){
   const group=state.members.filter(m=>m.team===id), ready=group.filter(m=>m.ready).length;
   const pane=textNode('article','','team '+id), bar=document.createElement('progress'), list=textNode('ul','','roster');
   bar.className='bar';bar.max=group.length||1;bar.value=ready;bar.setAttribute('aria-label',team.label+' · готовність');
-  pane.append(textNode('h2',team.label),textNode('p',team.goal),textNode('strong','Готові '+ready+' із '+group.length),bar);
+  const heading=textNode('h2','','team-title');
+  const crest=textNode('span',team.symbol,'crest');
+  crest.setAttribute('aria-hidden','true');
+  heading.append(crest,textNode('span',team.label));
+  pane.append(heading,textNode('p',team.goal),textNode('strong','Готові '+ready+' із '+group.length),bar);
   for(const member of group){const index=roleIndex(member,state.round);list.append(textNode('li',(member.ready?'✓ ':'○ ')+member.nick+' · '+team.roles[index]));}
   pane.append(list);return pane;
  }));

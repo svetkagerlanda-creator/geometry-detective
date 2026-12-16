@@ -70,10 +70,10 @@ body[data-finale] .scene{display:none}
 .rehearsal-bar{margin:0 0 12px;padding:12px 15px;border:1px solid #bd9a63;border-radius:12px;background:#261f32}
 .rehearsal-bar p{margin:.25em 0}.rehearsal-bar button{margin-top:8px}
 body[data-rehearsal] #projector>.panel,body[data-rehearsal] #copy,body[data-rehearsal] #start,body[data-rehearsal] #finish,body[data-rehearsal] #close,body[data-rehearsal] #seal-controls,body[data-rehearsal] #ready,body[data-rehearsal] #notebook-done{display:none!important}
-.room-art[data-room="9"]{--extra-room-glow:#89d7ff88}
-.room-art[data-room="10"]{--extra-room-glow:#65f2b488}
-.room-art[data-room="11"]{--extra-room-glow:#e8a963a0}
-.room-art[data-room="9"]::before,.room-art[data-room="10"]::before,.room-art[data-room="11"]::before{background:linear-gradient(0deg,#140f20bc,transparent 45%),radial-gradient(ellipse at 50% 46%,var(--extra-room-glow),transparent 65%)}
+.room-art[data-room="9"],.room-art[data-room="10"],.room-art[data-room="11"]{background-position:center;background-size:cover}
+.room-art[data-room="9"]{background-image:url('assets/algebraitia-gallery-of-winds.png')}
+.room-art[data-room="10"]{background-image:url('assets/algebraitia-emerald-runes.png')}
+.room-art[data-room="11"]{background-image:url('assets/algebraitia-last-seal-vault.png')}
 </style></head><body><main><header class="scene"><span class="eyebrow">Пригоди в Алгебраїтії · Алгебра</span><h1 id="scene-title">Скарб храму</h1><p id="scene-description">Стародавні жерці бережуть скарб. Знищувачі проклять шукають шлях до сейфа.</p><aside id="character-badge" class="character-badge" aria-label="Твоя картка персонажа" hidden><div id="badge-portrait" class="portrait" aria-hidden="true"></div><div><strong id="badge-character"></strong><span id="badge-student"></span></div></aside></header>
 <section id="finale" class="panel finale" hidden aria-labelledby="final-title">
 <p class="eyebrow">Фінал пригод в Алгебраїтії</p>
@@ -216,7 +216,6 @@ function teamStarted(group) {
  return group.total>0 && group.ready===group.total;
 }
 const roomNames=['Бурштинова брама','Затоплена зала','Кришталевий склеп','Зала коріння','Вогняне святилище','Синя обсерваторія','Місячна скарбниця','Золота тронна зала','Галерея вітрів','Зала смарагдових рун','Сховище останньої печатки'];
-const extraRoomTiles=[5,3,7];
 let displayedTask=null, taskFields=[];
 function renderSealAlert(state) {
  const {opened=0,sealed=0} = state.quest??{};
@@ -274,12 +273,11 @@ function renderBoard(board, member) {
   displayedTask=key;
   panel.dataset.team=member.team;
   const roomIndex=board.number-1;
-  const tileIndex=extraRoomTiles[roomIndex-8]??roomIndex;
   el('task-title').textContent='Кімната '+board.number+' · '+roomNames[roomIndex];
   const art=el('room-art');
   art.dataset.room=String(board.number);
-  art.style.setProperty('--room-x', (tileIndex%4)*100/3+'%');
-  art.style.setProperty('--room-y', Math.floor(tileIndex/4)*100+'%');
+  art.style.setProperty('--room-x', (roomIndex%4)*100/3+'%');
+  art.style.setProperty('--room-y', Math.floor(roomIndex/4)*100+'%');
   art.toggleAttribute('data-closed',member.team==='priests');
   el('room-art-label').textContent=member.team==='priests'?'Брама запечатана':'Брама відкрита';
   showExpression(el('task-expression'),board.prompt);

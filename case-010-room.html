@@ -52,9 +52,13 @@ input,button{font:inherit;border-radius:8px;border:1px solid var(--edge);padding
 .roster-admin summary{cursor:pointer;color:var(--gold);margin-top:10px}.player-actions{display:flex;gap:5px;flex-wrap:wrap;margin:5px 0 1px}.player-actions button{font-size:.78rem;padding:4px 7px}
 dialog{max-width:min(92vw,530px);color:var(--ink);background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:20px}dialog::backdrop{background:#100b1acb}
 #recovery-value{width:100%;margin-top:8px;font-family:monospace}
+
+.demo-controls{border:1px solid var(--edge);border-radius:10px;padding:10px 14px;margin:0 0 12px;background:#262134}.demo-controls p{margin:0 0 6px}
+body[data-demo] #teacher button,body[data-demo] #teacher #invite,body[data-demo] #teacher #code,body[data-demo] #teacher #host-hint,body[data-demo] #new-game{display:none!important}
 </style></head><body><main>
 <header class="hero"><h1>Гоґвортс і три печатки Філософського каменя</h1><p>Командний квест з геометрії для 7 класу</p></header>
 
+<section id="demo-controls" class="demo-controls" hidden><p id="demo-caption" role="status"></p><button id="demo-start" type="button" hidden>Запустити пробну гру 3 × 3</button></section>
 <section class="panel" id="entry">
 <h2 id="entry-title">Вхід до гри</h2>
 <form id="join" class="actions"><label>Код кімнати<input id="room" required maxlength="8" pattern="[A-Fa-f0-9]{8}" autocapitalize="characters"></label><label>Ім’я або код повернення<input id="nick" required maxlength="24" autocomplete="off"></label><button>Увійти</button></form>
@@ -585,7 +589,88 @@ function showGallery(){
   gallery.append(group);
  }
 }
-if(params.get('cards')==='1')showGallery();
+
+function startDemo(view,run){
+ session=null;
+ document.body.toggleAttribute('data-demo',true);
+ const isTeacher=view==='teacher';
+ const storage='bureau010:demo:'+run;
+ const control=el('demo-controls');
+ const start=el('demo-start');
+ const people=[
+  ['teachers','Марічка','Макґонеґел'],['teachers','Артем','Флитвік'],['teachers','Олена','Спраут'],
+  ['eaters','Назар','Мелфой'],['eaters','Софія','Лестранж'],['eaters','Данило','Руквуд']
+ ].map(([team,nick,surname],i)=>({team,nick,surname,id:'sample-'+i,from_step:1}));
+ const arrivals=[0,3,1,4,2,5];
+ const theory=[
+  {intro:'Дано трикутник ABC.',items:['У трикутника три вершини.','AB лежить проти вершини C.','Кут A утворений сторонами AB і BC.']},
+  {intro:'Дано рівносторонній трикутник MNP.',items:['Усі сторони рівні.','Трикутник має прямий кут.','Кожен його кут дорівнює 60°.']},
+  {intro:'Дано прямокутний трикутник KLM.',items:['У нього два прямі кути.','Сума кутів дорівнює 180°.','Два інші кути гострі.']}
+ ];
+ const theoryAnswers=[['Так','Так','Ні'],['Так','Ні','Так'],['Ні','Так','Так']];
+ const captions=[[0,'Учні заходять у кімнату.'],[9,'Жеребкування. Кожен отримує своє прізвище й картку.'],[16,'Рівень 1. Кожен учень відповідає на три твердження.'],[34,'Знищено першу перепону. Викладачі переходять до мосту.'],[44,'На мосту спочатку записують вираз, тоді обчислюють результат.'],[59,'Викладачі складають командний доказ для першої печатки.'],[67,'Обидві команди у сховищі. Спочатку елементи, потім ознака й висновок.'],[76,'Перша печатка відкрита. Викладачі складають другий доказ.'],[96,'Другу печатку відкрито. Камінь залишився у Гоґвортсі.']];
+ for(const team of Object.keys(teams)){
+  materials[team]={...materials[team],theory};
+  const edge=team==='teachers'?4:5;
+  const half=edge===4?40:46;
+  materials[team].perimeter=[{prompt:'Рівносторонній трикутник XYZ має сторону '+edge+' см. Знайдіть його периметр.',unit:'см',
+   diagram:{points:{X:[160-half,165],Y:[160,165-half*Math.sqrt(3)],Z:[160+half,165]},edges:['XY','YZ','ZX'],labels:[edge+' см','',''],ticks:[['XY',1],['YZ',1],['ZX',1]]}}];
+  materials[team].proof=materials[team].proof.map(task=>{
+   const map={A:'K',B:'L',C:'M',D:'N',O:'T'};
+   const translate=text=>text.replace(/[ABCDO]/g,letter=>map[letter]);
+   return {...task,prompt:translate(task.prompt),eq:task.eq.map(translate),
+    diagram:{...task.diagram,points:Object.fromEntries(Object.entries(task.diagram.points).map(([label,p])=>[translate(label),p])),
+    edges:task.diagram.edges.map(translate),ticks:task.diagram.ticks.map(([item,n])=>[translate(item),n]),arcs:task.diagram.arcs.map(([item,n])=>[translate(item),n])}};
+  });
+ }
+ const moments={teachers:[[21,28,34],[40,49,59],[63,69,76],[82,90,96]],eaters:[[24,32,44],[52,61,67],[72,81,87],[91,95,103]]};
+ const proofNames={teachers:[['KLM','MNK'],['KTM','LTN']],eaters:[['KTL','MTN'],['KLN','MNL']]};
+ let last=null;
+ function show(){
+  const started=Number(localStorage.getItem(storage));
+  const t=started?Math.max(0,Math.min(96,Math.floor((Date.now()-started)/1000))):-1;
+  if(t===last)return;
+  last=t;
+  const winner=t>=96?'teachers':null;
+  const stages={},plans={};
+  for(const team of Object.keys(teams)){
+   const schedule=moments[team],players=people.filter(p=>p.team===team);
+   const level=t<9?0:Math.min(4,1+schedule.filter(times=>t>=times[2]).length);
+   stages[team]=level;
+   if(!level){plans[team]=[];continue;}
+   plans[team]=players.map((person,i)=>{
+    const phase=level===1?1:i+1;
+    const unit=level===1?i+1:1;
+    const done=t>=schedule[level-1][i];
+    let values;
+    if(level===1)values=isTeacher?theoryAnswers[i]:null;
+    else if(level===2){const side=team==='teachers'?4:5;values=[[side+'+'+side+'+'+side],[String(3*side)],['Перевірено']][i];}
+    else{const task=materials[team].proof[level-3];values=[task.eq.slice(0,3),[level===3?'Перша':'Друга'],[...proofNames[team][level-3],'Висновок записано']][i];}
+    return {id:person.id,name:person.nick,phase,unit,done,values:done?values:null};
+   });
+  }
+  const me=isTeacher?null:people.find(p=>p.team===view);
+  const members=t<9?arrivals.slice(0,Math.max(0,t+1)).map(i=>({...people[i],team:null,surname:null})):isTeacher?people:people.filter(p=>p.team===view);
+  render({host:isTeacher,me:t<9&&me?{...me,team:null,surname:null}:me,code:'ПРОБА',members,stages,plans,winner});
+  for(const input of el('contribution').querySelectorAll('input,select,button'))input.disabled=true;
+  if(t>=25&&t<28)notice('Репетиція: одну відповідь треба перевірити ще раз.',true);
+  else if(t>=28&&t<32)notice('Репетиція: учень виправив відповідь.');
+  else notice('');
+  control.hidden=Boolean(winner);
+  start.hidden=!isTeacher||t>=0;
+  el('demo-caption').textContent=t<0?(isTeacher?'Відкрий вкладки обох команд, потім запусти пробну гру.':'Очікуємо, поки вчитель запустить пробну гру.'):(captions.findLast(([at])=>t>=at)?.[1]||'');
+  if(winner)el('new-game').hidden=true;
+ }
+ start.onclick=()=>{localStorage.setItem(storage,String(Date.now()));show();};
+ window.addEventListener('storage',event=>{if(event.key===storage)show()});
+ show();
+ setInterval(show,300);
+}
+
+const demoView=params.get('demo');
+const demoRun=params.get('run')||'';
+if(['teacher','teachers','eaters'].includes(demoView)&&/^[a-z0-9-]{1,40}$/.test(demoRun)&&!params.has('room'))startDemo(demoView,demoRun);
+else if(params.get('cards')==='1')showGallery();
 else{
  if(session?.room)sync('state');
  setInterval(()=>{if(session?.room&&!state?.winner)sync('state');},2500);

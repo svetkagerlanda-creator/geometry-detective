@@ -48,12 +48,16 @@ input,button{font:inherit;border-radius:8px;border:1px solid var(--edge);padding
  .hero::after{background:linear-gradient(0deg,#151526 0%,#151526 30%,transparent 74%)}
  .hero h1{max-width:none;font-size:clamp(1.65rem,7vw,2.25rem)}
 }
+
+.roster-admin summary{cursor:pointer;color:var(--gold);margin-top:10px}.player-actions{display:flex;gap:5px;flex-wrap:wrap;margin:5px 0 1px}.player-actions button{font-size:.78rem;padding:4px 7px}
+dialog{max-width:min(92vw,530px);color:var(--ink);background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:20px}dialog::backdrop{background:#100b1acb}
+#recovery-value{width:100%;margin-top:8px;font-family:monospace}
 </style></head><body><main>
 <header class="hero"><h1>Гоґвортс і три печатки Філософського каменя</h1><p>Командний квест з геометрії для 7 класу</p></header>
 
 <section class="panel" id="entry">
 <h2 id="entry-title">Вхід до гри</h2>
-<form id="join" class="actions"><label>Код кімнати<input id="room" required maxlength="8" pattern="[A-Fa-f0-9]{8}" autocapitalize="characters"></label><label>Твоє ім’я<input id="nick" required maxlength="24" autocomplete="off"></label><button>Увійти</button></form>
+<form id="join" class="actions"><label>Код кімнати<input id="room" required maxlength="8" pattern="[A-Fa-f0-9]{8}" autocapitalize="characters"></label><label>Ім’я або код повернення<input id="nick" required maxlength="24" autocomplete="off"></label><button>Увійти</button></form>
 <button id="create" hidden>Створити кімнату</button>
 </section>
 <section id="teacher" hidden>
@@ -72,6 +76,12 @@ input,button{font:inherit;border-radius:8px;border:1px solid var(--edge);padding
 </section>
 <section id="gallery" hidden aria-label="Картки персонажів"></section>
 <section id="final" class="panel" hidden><h2 id="winner"></h2><p id="final-story"></p><button id="new-game" hidden>Нова гра</button></section>
+<dialog id="recovery" aria-labelledby="recovery-title">
+<h2 id="recovery-title">Одноразовий код повернення</h2>
+<p>Передай код лише цьому учневі. На іншому пристрої він має відкрити посилання кімнати й ввести код замість імені.</p>
+<div class="actions"><button id="recovery-copy" type="button">Скопіювати код</button><button id="recovery-show" type="button" class="secondary">Показати код</button><form method="dialog"><button class="secondary">Закрити</button></form></div>
+<input id="recovery-value" aria-label="Код повернення" readonly hidden><p id="recovery-note" role="status"></p>
+</dialog>
 <p id="notice" role="status"></p>
 </main><script>
 const el=id=>document.getElementById(id);
@@ -336,6 +346,44 @@ function showLevelScene(scene,step){
  scene.hidden=step<1;
  scene.dataset.level=String(Math.min(step,3));
 }
+const openRosters=new Set();
+let recoveryCode='';
+function revealRecovery(){
+ const field=el('recovery-value');
+ field.value=recoveryCode;
+ field.hidden=false;
+ field.focus();
+ field.select();
+}
+el('recovery-show').onclick=revealRecovery;
+el('recovery-copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText(recoveryCode);el('recovery-note').textContent='Код скопійовано.';}
+ catch{revealRecovery();}
+};
+el('recovery').addEventListener('close',()=>{
+ recoveryCode='';
+ el('recovery-value').value='';
+ el('recovery-value').hidden=true;
+ el('recovery-note').textContent='';
+});
+function teacherRoster(list,members,step,team){
+ for(const member of members){
+  const item=memberRow(member,step,true);
+  const actions=node('div','','player-actions');
+  const add=(label,action,question)=>{
+   const button=node('button',label,'secondary');
+   button.type='button';
+   button.setAttribute('aria-label',label+' · '+member.nick);
+   button.onclick=()=>{if(!question||confirm(question))sync(action,{nick:member.id});};
+   actions.append(button);
+  };
+  add('Код повернення','rejoin_code');
+  if(team)add('Перевести','transfer','Перевести '+member.nick+' до команди «'+teams[team==='teachers'?'eaters':'teachers']+'»?');
+  add('Прибрати','remove','Прибрати '+member.nick+' з кімнати?');
+  item.append(actions);
+  list.append(item);
+ }
+}
 function showTeacher(data){
  const current=data.stages.teachers;
  el('code').textContent=data.code;
@@ -349,7 +397,7 @@ function showTeacher(data){
   const pane=node('section','','panel '+team);
   const heading=node('h3',label);
   const list=node('ul','','roster');
-  list.append(...members.map(m=>memberRow(m,step,true)));
+  teacherRoster(list,members,step,team);
   pane.append(heading,node('p',stages[step],'muted'));
   if(step){
    const scene=node('div','','level-scene');
@@ -357,8 +405,13 @@ function showTeacher(data){
    showLevelScene(scene,step);
    pane.append(scene);
   }
-  if(step)pane.append(teacherUnits(data.plans?.[team]||[],step));
-  else pane.append(list);
+  if(step){
+   const manage=node('details','','roster-admin');
+   manage.open=openRosters.has(team);
+   manage.addEventListener('toggle',()=>{if(manage.open)openRosters.add(team);else openRosters.delete(team);});
+   manage.append(node('summary','Керувати гравцями ('+members.length+')'),list);
+   pane.append(manage,teacherUnits(data.plans?.[team]||[],step));
+  }else pane.append(list);
   return pane;
  }));
 }
@@ -387,7 +440,7 @@ function showStudent(data){
  const unit=step===2&&own.length?'Група '+own[0].unit+' · ':'';
  el('role').textContent=!step||wait?'':available?unit+stepLabel(step,next.phase):next?'Чекаємо, поки завершиться попередній крок.':'Твоя частина готова. Чекаємо на команду.';
  el('contribution').hidden=!available;
- const draft=available?member.id+':'+step+':'+next.phase:null;
+ const draft=available?member.id+':'+team+':'+step+':'+next.unit+':'+next.phase:null;
  if(draftStep!==draft){
   draftStep=draft;
   el('step-fields').replaceChildren(...(available?fieldsFor(step,next.phase,task).map(([title,options],index)=>{
@@ -453,6 +506,13 @@ async function sync(action,extra={}){
   if(action!=='state'||connectionLost)notice('');
   connectionLost=false;
   render(data);
+  if(action==='rejoin_code'&&data.rejoin_code){
+   recoveryCode=data.rejoin_code;
+   el('recovery-value').hidden=true;
+   el('recovery-note').textContent='';
+   el('recovery').showModal();
+  }else if(action==='remove')notice('Гравця прибрано.');
+  else if(action==='transfer')notice('Гравця переведено до іншої команди.');
  }catch{
   connectionLost=true;
   notice('З’єднання перервалося. Щойно відновиться, екран оновиться.',true);
@@ -478,7 +538,8 @@ el('join').onsubmit=event=>{
  const code=el('room').value.trim().toUpperCase();
  const nick=el('nick').value.trim();
  if(!nick)return;
- if(session?.room!==code)session=read(localStorage,playerKey(code))||{key:crypto.randomUUID(),room:code};
+ if(nick.startsWith('Повернення-'))session={key:crypto.randomUUID(),room:code};
+ else if(session?.room!==code)session=read(localStorage,playerKey(code))||{key:crypto.randomUUID(),room:code};
  sync('join',{nick});
 };
 el('copy').onclick=async()=>{

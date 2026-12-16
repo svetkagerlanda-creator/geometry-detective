@@ -83,6 +83,7 @@ body[data-rehearsal] #projector>.panel,body[data-rehearsal] #copy,body[data-rehe
 <div id="final-prize" class="prize" hidden><span>Приз переможців</span><strong>Цього тижня — без домашнього завдання з алгебри!</strong></div>
 <p id="final-score" class="muted"></p>
 </section>
+<div id="new-game-actions" class="actions" hidden><button id="new-game" type="button">Нова гра</button></div>
 <section id="rehearsal-bar" class="rehearsal-bar" hidden><p id="rehearsal-caption" role="status"></p><button id="rehearsal-start" hidden>Запустити репетицію 3 × 3</button></section>
 <section id="entry" class="panel">
 <h2 id="entry-title">Вхід до кімнати</h2>
@@ -362,6 +363,7 @@ function renderQuest(state) {
 function renderFinal(state) {
  const winner=state.closed?null:state.quest?.winner;
  const panel=el('finale');
+ el('new-game-actions').hidden=!(winner && hostMode && state.host);
  if(!winner){
   panel.hidden=true;
   document.body.removeAttribute('data-finale');
@@ -576,6 +578,11 @@ function startRehearsal(view){
  setInterval(frame,250);
 }
 
+el('new-game').onclick=()=>{
+ sessionStorage.removeItem(savedKey);
+ sessionStorage.removeItem(scrollKey);
+ window.location.reload();
+};
 const demoTeam=url.searchParams.get('demo');
 if(['teacher','priests','breakers'].includes(rehearsalView) && /^[a-z0-9-]{1,48}$/.test(url.searchParams.get('run')||'') && !url.searchParams.has('room')){
  startRehearsal(rehearsalView);

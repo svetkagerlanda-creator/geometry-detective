@@ -24,6 +24,12 @@ input,button{font:inherit;border-radius:8px;border:1px solid var(--edge);padding
 .character-crest[data-portrait]{width:clamp(74px,15vw,120px);border-radius:10px;background-size:500% 300%;background-repeat:no-repeat;background-position:var(--portrait-x) var(--portrait-y);font-size:1rem;color:transparent;border-color:var(--edge)}
 .teachers .character-crest[data-portrait]{background-image:url('assets/bureau010-teacher-portraits.png')}
 .eaters .character-crest[data-portrait]{background-image:url('assets/bureau010-eater-portraits.png');color:transparent;border-color:#638786}
+
+.level-scene{margin:0 0 14px;border:1px solid var(--edge);border-radius:12px;aspect-ratio:16/9;background:#20202d center/cover no-repeat}
+.level-scene[data-level="1"]{background-image:url('assets/bureau010-living-drawings.png')}
+.level-scene[data-level="2"]{background-image:url('assets/bureau010-chasm-bridge.png')}
+.level-scene[data-level="3"]{background-image:url('assets/bureau010-two-seals.png')}
+#student-scene{max-height:355px}
 </style></head><body><main>
 <header class="hero"><h1>Гоґвортс і три печатки Філософського каменя</h1><p>Командний квест з геометрії для 7 класу</p></header>
 <p class="muted">Репетиція механіки. Математичні завдання ще готуються.</p>
@@ -42,7 +48,7 @@ input,button{font:inherit;border-radius:8px;border:1px solid var(--edge);padding
 <section id="character" class="character-card" hidden aria-label="Твоя картка персонажа">
 <span id="character-crest" class="character-crest" aria-hidden="true"></span>
 <div><strong id="character-name"></strong><div id="character-team" class="muted"></div><p id="character-fact" class="character-fact"></p></div></section>
-<div class="panel"><h2 id="student-title"></h2><p id="student-instruction"></p><p id="role"></p>
+<div class="panel"><h2 id="student-title"></h2><div id="student-scene" class="level-scene" hidden aria-hidden="true"></div><p id="student-instruction"></p><p id="role"></p>
 <form id="contribution" class="step-form" hidden><div id="step-fields"></div><button type="submit">Підтвердити крок</button></form>
 <ul id="student-team" class="roster"></ul></div>
 </section>
@@ -239,6 +245,10 @@ function memberRow(member,stage,fullName){
  const detail=wait?' · з наступного етапу':ready?' · готово'+(member.note?' · '+member.note:''):'';
  return node('li',name+detail,ready?'ready':'');
 }
+function showLevelScene(scene,step){
+ scene.hidden=step<1;
+ scene.dataset.level=String(Math.min(step,3));
+}
 function showTeacher(data){
  const current=data.stages.teachers;
  el('code').textContent=data.code;
@@ -254,6 +264,12 @@ function showTeacher(data){
   const list=node('ul','','roster');
   list.append(...members.map(m=>memberRow(m,step,true)));
   pane.append(heading,node('p',stages[step],'muted'));
+  if(step){
+   const scene=node('div','','level-scene');
+   scene.setAttribute('aria-hidden','true');
+   showLevelScene(scene,step);
+   pane.append(scene);
+  }
   if(step)pane.append(teacherUnits(data.plans?.[team]||[],step));
   else pane.append(list);
   return pane;
@@ -277,6 +293,7 @@ function showStudent(data){
  el('character-name').textContent=member.nick+(member.surname?' '+member.surname:'');
  el('character-team').textContent=teams[team]||'';
  el('student-title').textContent=stages[step];
+ showLevelScene(el('student-scene'),step);
  el('student-instruction').textContent=wait?'Команда вже працює. Твоя частина відкриється на наступному етапі.':instructions[step];
  const unit=step===2&&own.length?'Група '+own[0].unit+' · ':'';
  el('role').textContent=!step||wait?'':available?unit+stepLabel(step,next.phase):next?'Чекаємо, поки завершиться попередній крок.':'Твоя частина готова. Чекаємо на команду.';

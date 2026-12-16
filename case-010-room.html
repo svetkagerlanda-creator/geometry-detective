@@ -12,6 +12,9 @@ h1,h2,h3{font-family:Georgia,serif;line-height:1.16;margin:.3em 0 .55em;color:va
 input,button{font:inherit;border-radius:8px;border:1px solid var(--edge);padding:8px 11px}.actions input{display:block;width:100%}button{color:#231a27;background:#e6bf7f;font-weight:700;cursor:pointer}button.secondary{background:#343046;color:var(--ink)}button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid #fff0b7;outline-offset:3px}
 .teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:12px}.teams .panel{margin:0}.teachers{background:#282739;border-color:#a58a5b}.eaters{background:#1c3034;border-color:#638786}
 #character{padding:10px 14px;margin-bottom:12px;border-radius:8px;border:1px solid var(--edge)}#character strong{color:var(--gold)}.muted{color:#d7c9b6}.error{color:#ffb4a8}.code{font:700 clamp(1.5rem,5vw,2.5rem) monospace;letter-spacing:.12em;color:var(--gold)}a{color:#f3d29a}.roster{padding:0;list-style:none}.roster li{padding:6px 0;border-top:1px solid #ffffff21;overflow-wrap:anywhere}.ready{color:#aee7be}#notice{min-height:1.6em}
+
+.step-form{margin:12px 0}.step-form label{display:block;margin:8px 0}.step-form input,.step-form select{display:block;width:100%;max-width:38rem;margin-top:4px}.step-form select{font:inherit;padding:8px 11px;border-radius:8px;border:1px solid var(--edge)}.step-form button{margin-top:7px}
+.step-caption{color:var(--gold)}.unit{padding:9px 12px;margin:9px 0;border:1px solid #ffffff25;border-radius:8px}.unit h4{margin:.1em 0}.unit ul{margin:.35em 0}
 </style></head><body><main>
 <header class="hero"><h1>Гоґвортс і три печатки Філософського каменя</h1><p>Командний квест з геометрії для 7 класу</p></header>
 <p class="muted">Репетиція механіки. Математичні завдання ще готуються.</p>
@@ -23,13 +26,13 @@ input,button{font:inherit;border-radius:8px;border:1px solid var(--edge);padding
 <section id="teacher" hidden>
 <div class="panel"><h2>Кімната вчителя</h2><p class="code" id="code"></p><div class="actions"><a id="invite" target="_blank" rel="noopener">Посилання для учнів</a><button id="copy" type="button">Скопіювати</button></div>
 <p id="host-hint"></p>
-<div class="actions"><button id="start">Жеребкування</button><button id="release" hidden>Відкрити рівень 2 обом командам</button><button id="finish" class="secondary" hidden>Завершити гру</button></div></div>
+<div class="actions"><button id="start">Жеребкування</button><button id="finish" class="secondary" hidden>Завершити гру</button></div></div>
 <div id="host-teams" class="teams"></div>
 </section>
 <section id="student" hidden>
 <div id="character" hidden><strong id="character-name"></strong><div id="character-team" class="muted"></div></div>
 <div class="panel"><h2 id="student-title"></h2><p id="student-instruction"></p><p id="role"></p>
-<form id="contribution" class="actions" hidden><label>Твоя частина для репетиції <span class="muted">(за бажанням)</span><input id="part" maxlength="120" autocomplete="off"></label><button id="ready">Позначити готовність</button></form>
+<form id="contribution" class="step-form" hidden><div id="step-fields"></div><button type="submit">Підтвердити крок</button></form>
 <ul id="student-team" class="roster"></ul></div>
 </section>
 <section id="final" class="panel" hidden><h2 id="winner"></h2><p id="final-story"></p><button id="new-game" hidden>Нова гра</button></section>
@@ -46,8 +49,40 @@ let session=read(sessionStorage,storageKey)||(!host&&roomFromLink?read(localStor
 let state=null,busy=false,draftStep=null,pendingAction=null;
 const teams={teachers:'Викладачі Гоґвортсу',eaters:'Пожирачі смерті'};
 const stages=['Очікування жеребкування','Рівень 1 · Зала живих креслень','Рівень 2 · Міст над проваллям','Рівень 3 · Перша печатка','Рівень 3 · Друга печатка'];
-const instructions=['Зачекай, поки вчитель проведе жеребкування.','Познач готовність після інструктажу. Другий рівень відкриє вчитель для обох команд.','Об’єднайте свої частини, щоб перейти міст.','Зберіть обґрунтування за першою ознакою.','Зберіть обґрунтування за другою ознакою.'];
-const roles=['Читає креслення','Записує крок команди','Перевіряє обґрунтування','Формулює висновок'];
+const instructions=['Зачекай, поки вчитель проведе жеребкування.','Кожен обирає «Так» або «Ні» для трьох власних тверджень. У репетиції видно лише номери полів.','Твоя пара працюватиме з одним рисунком. Спочатку запишіть вираз, тоді обчисліть його.','Для першої печатки команда послідовно збирає докази рівності трикутників.','Для другої печатки команда складає другий доказ.'];
+const pairRoles=['Записати вираз','Обчислити вираз','Перевірити відповідь'];
+const proofRoles=['Позначити рівні елементи','Обрати ознаку','Записати доказ'];
+function stepLabel(step,phase){
+ return step===1?'Три твердження':(step===2?pairRoles:proofRoles)[phase-1];
+}
+function fieldsFor(step,phase){
+ if(step===1)return ['Твердження 1','Твердження 2','Твердження 3'].map(label=>[label,['Так','Ні']]);
+ if(step===2)return [[['Вираз для периметра','Значення виразу','Перевірка знаків та одиниць'][phase-1],phase===3?['Перевірено']:null]];
+ if(phase===1)return [['Рівні елементи',null],['Обґрунтування рівностей',null]];
+ if(phase===2)return [['Ознака рівності',['Перша','Друга']]];
+ return [['Перший трикутник',null],['Другий трикутник',null],['Застосування ознаки',null]];
+}
+function stepRow(item,step){
+ const values=item.values?.length?' · '+item.values.join(' / '):'';
+ return node('li',item.name+' · '+stepLabel(step,item.phase)+(item.done?' · підтверджено'+values:' · очікує'),item.done?'ready':'');
+}
+function teacherUnits(plan,step){
+ const shelf=node('div','');
+ const units=step===2?[...new Set(plan.map(item=>item.unit))]:[null];
+ for(const unit of units){
+  const rows=unit===null?plan:plan.filter(item=>item.unit===unit);
+  const block=node('div','','unit');
+  if(unit!==null){
+   const count=new Set(rows.map(item=>item.id)).size;
+   block.append(node('h4',(count===3?'Трійка ':count===1?'Індивідуально · ':'Пара ')+unit));
+  }
+  const list=node('ul','','roster');
+  list.append(...rows.map(item=>stepRow(item,step)));
+  block.append(list);
+  shelf.append(block);
+ }
+ return shelf;
+}
 const endpoint='https://osafkurfqvxgtgynmnlm.supabase.co/functions/v1/bureau010-room';
 const node=(tag,text,className)=>{const n=document.createElement(tag);n.textContent=text;if(className)n.className=className;return n};
 function notice(text,error=false){
@@ -72,16 +107,17 @@ function showTeacher(data){
  el('invite').href=invite(data.code);
  el('start').hidden=current>0;
  el('start').disabled=data.members.length<2;
- el('release').hidden=current!==1;
  el('finish').hidden=current<1;
- el('host-hint').textContent=current===0?'У кімнаті '+data.members.length+' учасників. Для жеребкування потрібно щонайменше двоє.':current===1?'Після інструктажу відкрий другий рівень для обох команд.':'Команди проходять підземелля у своєму темпі.';
+ el('host-hint').textContent=current===0?'У кімнаті '+data.members.length+' учасників. Для жеребкування потрібно щонайменше двоє.':current===1?'Кожна команда переходить далі, щойно всі її учні підтвердять три твердження.':'Команди проходять підземелля у своєму темпі.';
  const groups=current===0?[['Учасники',data.members,0,'']]:Object.entries(teams).map(([id,label])=>[label,data.members.filter(m=>m.team===id),data.stages[id],id]);
  el('host-teams').replaceChildren(...groups.map(([label,members,step,team])=>{
   const pane=node('section','','panel '+team);
   const heading=node('h3',label);
   const list=node('ul','','roster');
   list.append(...members.map(m=>memberRow(m,step,true)));
-  pane.append(heading,node('p',stages[step],'muted'),list);
+  pane.append(heading,node('p',stages[step],'muted'));
+  if(step)pane.append(teacherUnits(data.plans?.[team]||[],step));
+  else pane.append(list);
   return pane;
  }));
 }
@@ -90,24 +126,43 @@ function showStudent(data){
  const team=member.team;
  const step=team?data.stages[team]:0;
  const wait=member.from_step>step;
- const done=member.ready===step;
+ const plan=data.plans?.[team]||[];
+ const own=plan.filter(item=>item.id===member.id);
+ const next=own.find(item=>!item.done);
+ const available=next&&!plan.some(item=>item.unit===next.unit&&item.phase<next.phase&&!item.done);
  el('character').hidden=!team;
  el('character').className=team||'';
  el('character-name').textContent=member.nick+(member.surname?' '+member.surname:'');
  el('character-team').textContent=teams[team]||'';
  el('student-title').textContent=stages[step];
  el('student-instruction').textContent=wait?'Команда вже працює. Твоя частина відкриється на наступному етапі.':instructions[step];
- const eligible=data.members.filter(m=>m.from_step<=step);
- el('role').textContent=step&&!wait?'Твоя роль · '+roles[(eligible.findIndex(m=>m.id===member.id)+step-1)%roles.length]:'';
- el('contribution').hidden=!step||wait;
- el('ready').disabled=done;
- el('part').disabled=done;
- el('ready').textContent=done?'Готовність підтверджено':'Позначити готовність';
- if(draftStep!==step){
-  draftStep=step;
-  el('part').value=done?member.note||'':'';
+ const unit=step===2&&own.length?'Група '+own[0].unit+' · ':'';
+ el('role').textContent=!step||wait?'':available?unit+stepLabel(step,next.phase):next?'Чекаємо, поки завершиться попередній крок.':'Твоя частина готова. Чекаємо на команду.';
+ el('contribution').hidden=!available;
+ const draft=available?member.id+':'+step+':'+next.phase:null;
+ if(draftStep!==draft){
+  draftStep=draft;
+  el('step-fields').replaceChildren(...(available?fieldsFor(step,next.phase).map(([title,options],index)=>{
+   const label=node('label',title);
+   const input=document.createElement(options?'select':'input');
+   input.name='step-value';
+   input.required=true;
+   if(options){
+    const empty=node('option','Обери відповідь');
+    empty.value='';
+    input.append(empty,...options.map(choice=>node('option',choice)));
+   }else{
+    input.maxLength=90;
+    input.autocomplete='off';
+   }
+   label.append(input);
+   return label;
+  }):[]));
+  el('contribution').dataset.phase=available?String(next.phase):'';
+  el('contribution').dataset.step=String(step);
  }
- el('student-team').replaceChildren(...data.members.map(m=>memberRow(m,step,false)));
+ const visible=step===2&&own.length?plan.filter(item=>item.unit===own[0].unit):plan;
+ el('student-team').replaceChildren(...visible.map(item=>stepRow(item,step)));
 }
 function render(data){
  el('entry').hidden=Boolean(data);
@@ -181,12 +236,14 @@ el('copy').onclick=async()=>{
  catch{notice(el('invite').href);}
 };
 el('start').onclick=()=>sync('start');
-el('release').onclick=()=>sync('release');
 el('finish').onclick=()=>{if(confirm('Завершити гру? Камінь залишиться під захистом викладачів.'))sync('finish');};
 el('contribution').onsubmit=event=>{
  event.preventDefault();
  if(!state?.me)return;
- sync('ready',{expected_round:state.stages[state.me.team],nick:el('part').value.trim()});
+ const form=event.currentTarget;
+ const values=[...form.querySelectorAll('[name="step-value"]')].map(input=>input.value.trim());
+ if(values.some(value=>!value))return;
+ sync('ready',{expected_round:Number(form.dataset.step),nick:JSON.stringify({phase:Number(form.dataset.phase),values})});
 };
 el('new-game').onclick=()=>{sessionStorage.removeItem(storageKey);location.reload();};
 if(session?.room)sync('state');

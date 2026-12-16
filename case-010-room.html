@@ -20,6 +20,10 @@ input,button{font:inherit;border-radius:8px;border:1px solid var(--edge);padding
 #character.character-card{padding:16px}.character-crest{display:grid;place-items:center;width:2.6em;aspect-ratio:1;border:1px solid currentColor;border-radius:50%;color:var(--gold);font-size:1.3rem}
 .character-card.eaters .character-crest{color:#a8e7cb}.character-card strong{font:700 clamp(1.15rem,3vw,1.65rem)/1.2 Georgia,serif;color:var(--gold)}
 .character-fact{margin:.45em 0 0}.card-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}
+
+.character-crest[data-portrait]{width:clamp(74px,15vw,120px);border-radius:10px;background-size:500% 300%;background-repeat:no-repeat;background-position:var(--portrait-x) var(--portrait-y);font-size:1rem;color:transparent;border-color:var(--edge)}
+.teachers .character-crest[data-portrait]{background-image:url('assets/bureau010-teacher-portraits.png')}
+.eaters .character-crest[data-portrait]{background-image:url('assets/bureau010-eater-portraits.png');color:transparent;border-color:#638786}
 </style></head><body><main>
 <header class="hero"><h1>Гоґвортс і три печатки Філософського каменя</h1><p>Командний квест з геометрії для 7 класу</p></header>
 <p class="muted">Репетиція механіки. Математичні завдання ще готуються.</p>
@@ -268,6 +272,7 @@ function showStudent(data){
  el('character').className='character-card '+(team||'');
  const [crest,fact]=characterFacts[team]?.[member.surname]||['✦',''];
  el('character-crest').textContent=crest;
+ setCharacterPortrait(el('character-crest'),team,member.surname);
  el('character-fact').textContent=fact;
  el('character-name').textContent=member.nick+(member.surname?' '+member.surname:'');
  el('character-team').textContent=teams[team]||'';
@@ -383,6 +388,13 @@ el('contribution').onsubmit=event=>{
  sync('ready',{expected_round:Number(form.dataset.step),nick:JSON.stringify({phase:Number(form.dataset.phase),values})});
 };
 el('new-game').onclick=()=>{sessionStorage.removeItem(storageKey);location.reload();};
+function setCharacterPortrait(element,team,surname){
+ const index=Object.keys(characterFacts[team]||{}).indexOf(surname);
+ element.toggleAttribute('data-portrait',index>=0);
+ if(index<0)return;
+ element.style.setProperty('--portrait-x',(index%5)*25+'%');
+ element.style.setProperty('--portrait-y',Math.floor(index/5)*50+'%');
+}
 function showGallery(){
  el('entry').hidden=true;
  const gallery=el('gallery');
@@ -394,6 +406,7 @@ function showGallery(){
    const card=node('article','','character-card '+team);
    const icon=node('span',crest,'character-crest');
    icon.setAttribute('aria-hidden','true');
+   setCharacterPortrait(icon,team,surname);
    const copy=node('div','');
    copy.append(node('strong',surname),node('p',fact,'character-fact'));
    card.append(icon,copy);

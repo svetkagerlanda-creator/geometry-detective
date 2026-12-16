@@ -87,7 +87,7 @@ body[data-rehearsal] #projector>.panel,body[data-rehearsal] #copy,body[data-rehe
 <section id="rehearsal-bar" class="rehearsal-bar" hidden><p id="rehearsal-caption" role="status"></p><button id="rehearsal-start" hidden>Запустити репетицію 3 × 3</button></section>
 <section id="entry" class="panel">
 <h2 id="entry-title">Вхід до кімнати</h2>
-<form id="join" class="entry"><label>Код кімнати<input id="code" required maxlength="8" pattern="[A-Fa-f0-9]{8}" autocapitalize="characters" autocomplete="off"></label><label>Ім’я або псевдонім<input id="nick" maxlength="24" required autocomplete="off"></label><button>Увійти</button></form>
+<form id="join" class="entry"><label>Код кімнати<input id="code" required maxlength="8" pattern="[A-Fa-f0-9]{8}" autocapitalize="characters" autocomplete="off"></label><label>Ім’я або код повернення<input id="nick" maxlength="24" required autocomplete="off"></label><button>Увійти</button></form>
 <div id="host-entry" hidden><p>Відкрий цей екран на проєкторі. Учні приєднаються зі своїх телефонів.</p><button id="create">Створити кімнату</button></div>
 <p id="projector-link"><a href="?host=1">Відкрити екран учителя</a></p>
 </section>
@@ -129,8 +129,19 @@ const el=id=>document.getElementById(id);
 const url=new URL(window.location.href);
 const hostMode=url.searchParams.get('host')==='1';
 const savedKey='bureau009-session-'+(hostMode?'host':url.searchParams.get('room')||'manual');
+const roomFromLink=url.searchParams.get('room')?.toUpperCase();
+const playerSessionKey=room=>'algebraitia-player:'+room;
+function getPlayerSession(room){
+ try{return JSON.parse(localStorage.getItem(playerSessionKey(room)))}catch{return null}
+}
+function savePlayerSession(room,value){
+ try{
+  if(value)localStorage.setItem(playerSessionKey(room),JSON.stringify(value));
+  else localStorage.removeItem(playerSessionKey(room));
+ }catch{}
+}
 let session;
-try { session=JSON.parse(sessionStorage.getItem(savedKey))||null; } catch { session=null; }
+try { session=JSON.parse(sessionStorage.getItem(savedKey))||(!hostMode&&roomFromLink?getPlayerSession(roomFromLink):null); } catch { session=null; }
 let roomState=null, busy=false, offline=false;
 const queuedActions=[];
 function readTab(key){
@@ -391,6 +402,15 @@ function renderFinal(state) {
  }
  return true;
 }
+function playerRosterItem(member,text){
+ const item=textNode('li',text);
+ const button=textNode('button','Код повернення','secondary');
+ button.type='button';
+ button.setAttribute('aria-label','Код повернення для '+member.nick);
+ button.onclick=()=>sync('rejoin_code',{nick:member.id},member.nick);
+ item.append(' ',button);
+ return item;
+}
 function render(state){
  if(renderFinal(state))return;
  const compact = !state.host && !state.closed && (state.round > 1 || (state.round === 1 && state.me?.ready));
@@ -406,7 +426,8 @@ function render(state){
  document.body.toggleAttribute('data-live',!state.closed);
  el('deck').hidden=!hostMode||!state.closed;
  if(state.closed){
-  sessionStorage.removeItem(savedKey);session=null;roomState=null;
+  if(!hostMode&&session?.room)savePlayerSession(session.room,null);
+    sessionStorage.removeItem(savedKey);session=null;roomState=null;
   el('projector').hidden=el('student').hidden=true;el('entry').hidden=false;
   message('Кімнату закрито.');return;
  }
@@ -448,7 +469,7 @@ function render(state){
  el('start').hidden=Boolean(state.round);el('start').disabled=state.members.length<2;
 
  el('host-hint').textContent=state.round?'Кожна команда стартує, щойно всі її учасники запишуть конспект. Зараховуй по одній печатці за виконане завдання.':'Приєдналися '+state.members.length+' учнів. Запусти жеребкування, коли всі на місці.';
- el('lobby-list').replaceChildren(...state.members.map(m=>textNode('li',m.nick)));
+ el('lobby-list').replaceChildren(...state.members.map(m=>playerRosterItem(m,m.nick)));
  el('teams').replaceChildren(...Object.entries(teams).map(([id,team])=>{
   const group=state.members.filter(m=>m.team===id), ready=group.filter(m=>m.notebook_done).length;
   const pane=textNode('article','','team '+id), bar=document.createElement('progress'), list=textNode('ul','','roster');
@@ -458,13 +479,13 @@ function render(state){
   crest.setAttribute('aria-hidden','true');
   heading.append(crest,textNode('span',team.label));
   pane.append(heading,textNode('p',team.goal),textNode('strong',(group.length>0&&ready===group.length?'Команда стартувала · ':'')+'Готові '+ready+' із '+group.length),bar);
-  for(const member of group){const index=roleIndex(member,state.round);list.append(textNode('li',(member.notebook_done?'✓ ':'○ ')+member.nick+' · '+team.roles[index]));}
+  for(const member of group){const index=roleIndex(member,state.round);list.append(playerRosterItem(member,(member.notebook_done?'✓ ':'○ ')+member.nick+' · '+team.roles[index]));}
   pane.append(hostTask(state.team_boards?.[id],group,state.quest,id),list);return pane;
  }));
 }
-async function sync(action,extra={}){
+async function sync(action,extra={},playerName){
  if(!session)return;
- if(busy){if(action==='answer'||action==='notebook_done')queuedActions.push([action,extra]);return;}
+ if(busy){if(action==='answer'||action==='notebook_done'||action==='rejoin_code')queuedActions.push([action,extra,playerName]);return;}
  busy=true;
  try{
   const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,room:session.room,credential:session.key,...extra}),signal:AbortSignal.timeout(8000)});
@@ -472,6 +493,7 @@ async function sync(action,extra={}){
   if(data.error||!response.ok){
    message(data.error||'Не вдалося з’єднатися з кімнатою.',true);
    if(action==='state'&&data.error&&/Кімнату не знайдено|Спочатку увійди/.test(data.error)){
+    if(!hostMode&&session?.room)savePlayerSession(session.room,null);
     sessionStorage.removeItem(savedKey);session=null;roomState=null;
     showLocation(null);
     el('notebook').hidden=el('character-badge').hidden=true;
@@ -483,8 +505,10 @@ async function sync(action,extra={}){
   }
   session.room=data.code;
   sessionStorage.setItem(savedKey,JSON.stringify(session));
+  if(!hostMode&&data.me&&!data.closed)savePlayerSession(data.code,session);
   roomState=data;
-  if(action!=='state'||offline)message('');
+  if(action==='rejoin_code'&&data.rejoin_code)message('Одноразовий код для '+playerName+' · '+data.rejoin_code+' . Учень вводить його у поле імені.');
+  else if(action!=='state'||offline)message('');
   offline=false;render(data);restoreScroll();
  }catch{
   offline=true;message('З’єднання перервалося. Спробуй ще раз. Якщо ти вже в кімнаті, табло відновиться автоматично.',true);
@@ -503,7 +527,8 @@ el('join').onsubmit=event=>{
  event.preventDefault();if(busy)return;
  const room=el('code').value.trim().toUpperCase(),nick=el('nick').value.trim();
  if(!nick){message('Введи ім’я або псевдонім.',true);return;}
- if(!session||session.room!==room)session={key:crypto.randomUUID(),room};
+ if(nick.startsWith('Повернення-'))session={key:crypto.randomUUID(),room};
+ else if(!session||session.room!==room)session=getPlayerSession(room)||{key:crypto.randomUUID(),room};
  sync('join',{nick});
 };
 el('start').onclick=()=>sync('start');

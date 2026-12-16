@@ -235,13 +235,13 @@ function showExpression(node,prompt){
 function hostTask(board,group,q,team){
  const panel=textNode('section','','host-task');
  if(!board){
-  const status=q?.winner?'Гру завершено.':!group.length?'Команда ще формується.':group.some(m=>!m.notebook_done)?'Команда записує конспект.':team==='priests' && q?.sealed>=8?'Усі додаткові печатки встановлено.':'Команда очікує на наступне завдання.';
+  const status=q?.winner?'Гру завершено.':!group.length?'Команда ще формується.':group.some(m=>!m.notebook_done)?'Команда записує конспект.':team==='priests' && q?.sealed>=11?'Усі додаткові печатки встановлено.':'Команда очікує на наступне завдання.';
   panel.append(textNode('p',status));
   return panel;
  }
  const expression=textNode('p','','expression');
  showExpression(expression,board.prompt);
- panel.append(textNode('h3','Кімната '+board.number+' · '+roomNames[board.number-1]),expression);
+ panel.append(textNode('h3','Кімната '+board.number+' · '+roomNames[(board.number-1)%roomNames.length]),expression);
  const list=textNode('ul','','roster');
  for(const field of board.slots){
   const status=field.correct===true?'right':field.correct===false?'wrong':'pending';
@@ -267,7 +267,7 @@ function renderBoard(board, member) {
   const previous=displayedTask;
   displayedTask=key;
   panel.dataset.team=member.team;
-  const roomIndex=board.number-1;
+  const roomIndex=(board.number-1)%roomNames.length;
   el('task-title').textContent='Кімната '+board.number+' · '+roomNames[roomIndex];
   const art=el('room-art');
   art.style.setProperty('--room-x', (roomIndex%4)*100/3+'%');
@@ -343,7 +343,7 @@ function renderQuest(state) {
   el('quest-wait').dataset.team=team;
   el('room-symbol').textContent=priest?'🏛️':'⛺';
   el('waiting-title').textContent=priest?'Зала храму':'Намет дослідників';
-  const status=q.winner?'Урок завершено.':ready && q.task_mode && priest && q.sealed>=8?'Ви встановили всі п’ять додаткових печаток.':ready && !q.task_mode && !state.me?.id?.startsWith('demo-')?'Команда готова. Добірка завдань ще не додана.':ready
+  const status=q.winner?'Урок завершено.':ready && q.task_mode && priest && q.sealed>=11?'Ви встановили усі вісім додаткових печаток.':ready && !q.task_mode && !state.me?.id?.startsWith('demo-')?'Команда готова. Добірка завдань ще не додана.':ready
     ? (priest?'Уся команда готова. Починайте захищати храм!':'Уся команда готова. Починайте експедицію!'+(q.sealed===q.opened?' Щойно з’явиться печатка, її можна буде відкрити.':''))
     : 'Чекаємо, поки всі у твоїй команді запишуть конспект. Готові '+group.ready+' з '+group.total+'.';
   if(el('waiting-status').textContent!==status)el('waiting-status').textContent=status;

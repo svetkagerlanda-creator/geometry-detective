@@ -115,7 +115,7 @@ body[data-rehearsal] #projector>.panel,body[data-rehearsal] #copy,body[data-rehe
 </section>
 <div id="seal-alert" class="seal-alert" role="alert" hidden></div>
 <section id="task-board" class="panel task-board" aria-labelledby="task-title" hidden>
-<h2 id="task-title" tabindex="-1"></h2><div id="room-art" class="room-art"><span id="room-art-label" class="room-art-label"></span></div><button id="demo-seal-event" class="secondary" hidden>Демо: дослідники відкрили печатку</button><p class="task-instruction">Винесіть найбільший спільний одночлен за дужки.</p><p id="task-expression" class="expression"></p>
+<h2 id="task-title" tabindex="-1"></h2><div id="room-art" class="room-art"><span id="room-art-label" class="room-art-label"></span></div><button id="demo-seal-event" class="secondary" hidden>Демо: дослідники відкрили печатку</button><p class="task-instruction">Винесіть найбільший спільний одночлен за дужки.</p><p id="task-expression" class="expression"></p><p id="late-player-note" class="muted" hidden>Команда вже працює над цією печаткою. Твоє поле відкриється з наступним завданням.</p>
 <form id="task-form"></form>
 </section>
 <section id="quest-score" class="panel" hidden><h2>Печатки храму</h2><p id="seal-counts"></p></section>
@@ -268,9 +268,11 @@ function renderBoard(board, member) {
   return;
  }
  const key=member.team+':'+board.number;
- if(displayedTask!==key){
+ const layoutKey=key+':'+board.slots.map(slot=>slot.owner).join(',');
+ el('late-player-note').hidden=board.slots.some(slot=>slot.owner===member.id);
+ if(displayedTask!==layoutKey){
   const previous=displayedTask;
-  displayedTask=key;
+  displayedTask=layoutKey;
   panel.dataset.team=member.team;
   const roomIndex=board.number-1;
   el('task-title').textContent='Кімната '+board.number+' · '+roomNames[roomIndex];

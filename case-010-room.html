@@ -15,6 +15,11 @@ input,button{font:inherit;border-radius:8px;border:1px solid var(--edge);padding
 
 .step-form{margin:12px 0}.step-form label{display:block;margin:8px 0}.step-form input,.step-form select{display:block;width:100%;max-width:38rem;margin-top:4px}.step-form select{font:inherit;padding:8px 11px;border-radius:8px;border:1px solid var(--edge)}.step-form button{margin-top:7px}
 .step-caption{color:var(--gold)}.unit{padding:9px 12px;margin:9px 0;border:1px solid #ffffff25;border-radius:8px}.unit h4{margin:.1em 0}.unit ul{margin:.35em 0}
+
+.character-card{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start;padding:16px;border:1px solid var(--edge);border-radius:13px}
+#character.character-card{padding:16px}.character-crest{display:grid;place-items:center;width:2.6em;aspect-ratio:1;border:1px solid currentColor;border-radius:50%;color:var(--gold);font-size:1.3rem}
+.character-card.eaters .character-crest{color:#a8e7cb}.character-card strong{font:700 clamp(1.15rem,3vw,1.65rem)/1.2 Georgia,serif;color:var(--gold)}
+.character-fact{margin:.45em 0 0}.card-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}
 </style></head><body><main>
 <header class="hero"><h1>Гоґвортс і три печатки Філософського каменя</h1><p>Командний квест з геометрії для 7 класу</p></header>
 <p class="muted">Репетиція механіки. Математичні завдання ще готуються.</p>
@@ -30,11 +35,14 @@ input,button{font:inherit;border-radius:8px;border:1px solid var(--edge);padding
 <div id="host-teams" class="teams"></div>
 </section>
 <section id="student" hidden>
-<div id="character" hidden><strong id="character-name"></strong><div id="character-team" class="muted"></div></div>
+<section id="character" class="character-card" hidden aria-label="Твоя картка персонажа">
+<span id="character-crest" class="character-crest" aria-hidden="true"></span>
+<div><strong id="character-name"></strong><div id="character-team" class="muted"></div><p id="character-fact" class="character-fact"></p></div></section>
 <div class="panel"><h2 id="student-title"></h2><p id="student-instruction"></p><p id="role"></p>
 <form id="contribution" class="step-form" hidden><div id="step-fields"></div><button type="submit">Підтвердити крок</button></form>
 <ul id="student-team" class="roster"></ul></div>
 </section>
+<section id="gallery" hidden aria-label="Картки персонажів"></section>
 <section id="final" class="panel" hidden><h2 id="winner"></h2><p id="final-story"></p><button id="new-game" hidden>Нова гра</button></section>
 <p id="notice" role="status"></p>
 </main><script>
@@ -48,6 +56,132 @@ const read=(storage,key)=>{try{return JSON.parse(storage.getItem(key))}catch{ret
 let session=read(sessionStorage,storageKey)||(!host&&roomFromLink?read(localStorage,playerKey(roomFromLink)):null);
 let state=null,busy=false,draftStep=null,pendingAction=null;
 const teams={teachers:'Викладачі Гоґвортсу',eaters:'Пожирачі смерті'};
+const characterFacts={
+ "teachers": {
+  "Макґонеґел": [
+   "♟",
+   "Уміє перетворюватися на кішку. Навіть із підвіконня помітить, якщо ти переплутаєш вершини."
+  ],
+  "Дамблдор": [
+   "✦",
+   "Любить лимонні цукерки. За правильний доказ може пригостити навіть перед вечерею."
+  ],
+  "Флитвік": [
+   "✧",
+   "Майстер чарів. Після вдалого доказу готовий змусити крейду танцювати на дошці."
+  ],
+  "Спраут": [
+   "❧",
+   "Працює з мандрагорами. Затуляє вуха від їхнього крику, а від слова «периметр» — ніколи."
+  ],
+  "Гаґрід": [
+   "♜",
+   "Обожнює небезпечних створінь. Якщо трикутник схожий на дракона, захоче залишити його собі."
+  ],
+  "Люпин": [
+   "☾",
+   "Знає, як розсмішити богарта. Має запасний жарт і для того, хто боїться геометрії."
+  ],
+  "Слизоріг": [
+   "⚗",
+   "Колекціонує знайомства з талановитими учнями. Відмінний доказ — квиток до його клубу."
+  ],
+  "Трелоні": [
+   "✷",
+   "Ворожить на чаїнках. Іноді бачить там трикутник ще до того, як доп’є чай."
+  ],
+  "Бінс": [
+   "◈",
+   "Професор-привид. Може пройти крізь дошку й продовжити пояснення з іншого боку."
+  ],
+  "Вектор": [
+   "∑",
+   "Викладає арифмантику. Підозрює, що навіть сходи Гоґвортсу можна пронумерувати, якщо вони постоять спокійно."
+  ],
+  "Беблінґ": [
+   "❖",
+   "Знає стародавні руни. Порядок вершин для неї такий же важливий, як порядок знаків у заклятті."
+  ],
+  "Кетлберн": [
+   "✹",
+   "Любить магічних істот із характером. На його думку, найспокійніше створіння в підземеллі — трикутник."
+  ],
+  "Гуч": [
+   "➶",
+   "Навчає польотів на мітлі. Перед злетом радить перевірити і напрямок польоту, і порядок вершин."
+  ],
+  "Помфрі": [
+   "✚",
+   "Має засіб від більшості шкільних пригод. Від помилки в обчисленнях виписує ще одну перевірку."
+  ],
+  "Бербідж": [
+   "✎",
+   "Вивчає світ маґлів. Захоплюється тим, що вони будують рівні трикутники звичайною лінійкою."
+  ]
+ },
+ "eaters": {
+  "Мелфой": [
+   "♛",
+   "Світловолосий і любить квідич. Якщо десь загубився золотий снич, Мелфой уже летить його шукати."
+  ],
+  "Лестранж": [
+   "♠",
+   "Полюбляє ефектні появи. Навіть звичайну відповідь «так» може оголосити як вирок."
+  ],
+  "Долохов": [
+   "⚡",
+   "Нетипово терплячий, коли йдеться про печатки. Перевірить доказ двічі, а потім оголосить, що зробив це з першого разу."
+  ],
+  "Руквуд": [
+   "◉",
+   "Збирає чужі таємниці. У кресленнях полює за спільною стороною, яку всі проґавили."
+  ],
+  "Треверс": [
+   "♟",
+   "Ходить коридорами так серйозно, ніби кожна сходинка проходить перевірку на вірність."
+  ],
+  "Яксли": [
+   "♜",
+   "Любить командувати. Може призначити відповідального навіть за те, щоб крейда лежала рівно."
+  ],
+  "Макнейр": [
+   "◇",
+   "Домовиться з небезпечною істотою швидше, ніж із годинником, який відраховує час до кінця гри."
+  ],
+  "Ейвері": [
+   "✦",
+   "Завжди має запасний план. Його запасний план для периметра — ще раз порахувати всі сторони."
+  ],
+  "Малсибер": [
+   "◈",
+   "Вважає, що все можна взяти під контроль. Коли сходи змінюють напрямок, робить вигляд, ніби так і задумано."
+  ],
+  "Розьє": [
+   "❖",
+   "Цінує ефектні жести. Із двох правильних креслень вибере те, на якому більше драматичних діагоналей."
+  ],
+  "Вілкс": [
+   "☾",
+   "Найкраще працює після відбою. Удень підозрює, що його лінійка ще спить."
+  ],
+  "Нотт": [
+   "♣",
+   "Записує кожен план дрібним почерком. Навіть власний доказ іноді перечитує через лупу."
+  ],
+  "Креб": [
+   "⬟",
+   "До підземелля бере запас печива. Ділить його порівну, а найбільший шматок називає комісією."
+  ],
+  "Ґойл": [
+   "✸",
+   "Шукає найкоротший шлях до сховища. Якщо проходу немає, спочатку постукає по стіні."
+  ],
+  "Керроу": [
+   "♠",
+   "Має суворий вигляд, але дуже любить, коли хтось правильно називає всі вершини з першого разу."
+  ]
+ }
+};
 const stages=['Очікування жеребкування','Рівень 1 · Зала живих креслень','Рівень 2 · Міст над проваллям','Рівень 3 · Перша печатка','Рівень 3 · Друга печатка'];
 const instructions=['Зачекай, поки вчитель проведе жеребкування.','Кожен обирає «Так» або «Ні» для трьох власних тверджень. У репетиції видно лише номери полів.','Твоя пара працюватиме з одним рисунком. Спочатку запишіть вираз, тоді обчисліть його.','Для першої печатки команда послідовно збирає докази рівності трикутників.','Для другої печатки команда складає другий доказ.'];
 const pairRoles=['Записати вираз','Обчислити вираз','Перевірити відповідь'];
@@ -131,7 +265,10 @@ function showStudent(data){
  const next=own.find(item=>!item.done);
  const available=next&&!plan.some(item=>item.unit===next.unit&&item.phase<next.phase&&!item.done);
  el('character').hidden=!team;
- el('character').className=team||'';
+ el('character').className='character-card '+(team||'');
+ const [crest,fact]=characterFacts[team]?.[member.surname]||['✦',''];
+ el('character-crest').textContent=crest;
+ el('character-fact').textContent=fact;
  el('character-name').textContent=member.nick+(member.surname?' '+member.surname:'');
  el('character-team').textContent=teams[team]||'';
  el('student-title').textContent=stages[step];
@@ -246,6 +383,29 @@ el('contribution').onsubmit=event=>{
  sync('ready',{expected_round:Number(form.dataset.step),nick:JSON.stringify({phase:Number(form.dataset.phase),values})});
 };
 el('new-game').onclick=()=>{sessionStorage.removeItem(storageKey);location.reload();};
-if(session?.room)sync('state');
-setInterval(()=>{if(session?.room&&!state?.winner)sync('state');},2500);
+function showGallery(){
+ el('entry').hidden=true;
+ const gallery=el('gallery');
+ gallery.hidden=false;
+ for(const [team,label] of Object.entries(teams)){
+  const group=node('section','','panel');
+  const cards=node('div','','card-gallery');
+  for(const [surname,[crest,fact]] of Object.entries(characterFacts[team])){
+   const card=node('article','','character-card '+team);
+   const icon=node('span',crest,'character-crest');
+   icon.setAttribute('aria-hidden','true');
+   const copy=node('div','');
+   copy.append(node('strong',surname),node('p',fact,'character-fact'));
+   card.append(icon,copy);
+   cards.append(card);
+  }
+  group.append(node('h2',label),cards);
+  gallery.append(group);
+ }
+}
+if(params.get('cards')==='1')showGallery();
+else{
+ if(session?.room)sync('state');
+ setInterval(()=>{if(session?.room&&!state?.winner)sync('state');},2500);
+}
 </script></body></html>

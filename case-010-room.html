@@ -30,9 +30,14 @@ input,button{font:inherit;border-radius:8px;border:1px solid var(--edge);padding
 .level-scene[data-level="2"]{background-image:url('assets/bureau010-chasm-bridge.png')}
 .level-scene[data-level="3"]{background-image:url('assets/bureau010-two-seals.png')}
 #student-scene{max-height:355px}
+
+.geometry-figure{display:block;width:min(100%,430px);height:auto;margin:10px auto 14px;background:#f3ead5;border:1px solid #c4a474;border-radius:12px}
+.geometry-figure text{font:700 13px system-ui,sans-serif;fill:#33264c;paint-order:stroke;stroke:#f3ead5;stroke-width:3px;stroke-linejoin:round}
+.geometry-figure .edge{stroke:#44375a;stroke-width:2;fill:none}.geometry-figure .mark{stroke:#88521c;stroke-width:1.9;fill:none}
+#mission{margin:14px 0;padding:12px;border:1px solid var(--edge);border-radius:8px}#mission p{margin:0}.step-form label{line-height:1.35}
 </style></head><body><main>
 <header class="hero"><h1>Гоґвортс і три печатки Філософського каменя</h1><p>Командний квест з геометрії для 7 класу</p></header>
-<p class="muted">Репетиція механіки. Математичні завдання ще готуються.</p>
+
 <section class="panel" id="entry">
 <h2 id="entry-title">Вхід до гри</h2>
 <form id="join" class="actions"><label>Код кімнати<input id="room" required maxlength="8" pattern="[A-Fa-f0-9]{8}" autocapitalize="characters"></label><label>Твоє ім’я<input id="nick" required maxlength="24" autocomplete="off"></label><button>Увійти</button></form>
@@ -48,7 +53,7 @@ input,button{font:inherit;border-radius:8px;border:1px solid var(--edge);padding
 <section id="character" class="character-card" hidden aria-label="Твоя картка персонажа">
 <span id="character-crest" class="character-crest" aria-hidden="true"></span>
 <div><strong id="character-name"></strong><div id="character-team" class="muted"></div><p id="character-fact" class="character-fact"></p></div></section>
-<div class="panel"><h2 id="student-title"></h2><div id="student-scene" class="level-scene" hidden aria-hidden="true"></div><p id="student-instruction"></p><p id="role"></p>
+<div class="panel"><h2 id="student-title"></h2><div id="student-scene" class="level-scene" hidden aria-hidden="true"></div><p id="student-instruction"></p><div id="mission" hidden></div><p id="role"></p>
 <form id="contribution" class="step-form" hidden><div id="step-fields"></div><button type="submit">Підтвердити крок</button></form>
 <ul id="student-team" class="roster"></ul></div>
 </section>
@@ -64,7 +69,7 @@ const storageKey='bureau010:'+(host?'host':roomFromLink||'manual');
 const playerKey=code=>'bureau010:player:'+code;
 const read=(storage,key)=>{try{return JSON.parse(storage.getItem(key))}catch{return null}};
 let session=read(sessionStorage,storageKey)||(!host&&roomFromLink?read(localStorage,playerKey(roomFromLink)):null);
-let state=null,busy=false,draftStep=null,pendingAction=null;
+let state=null,busy=false,draftStep=null,pendingAction=null,connectionLost=false;
 const teams={teachers:'Викладачі Гоґвортсу',eaters:'Пожирачі смерті'};
 const characterFacts={
  "teachers": {
@@ -192,19 +197,88 @@ const characterFacts={
   ]
  }
 };
-const stages=['Очікування жеребкування','Рівень 1 · Зала живих креслень','Рівень 2 · Міст над проваллям','Рівень 3 · Перша печатка','Рівень 3 · Друга печатка'];
-const instructions=['Зачекай, поки вчитель проведе жеребкування.','Кожен обирає «Так» або «Ні» для трьох власних тверджень. У репетиції видно лише номери полів.','Твоя пара працюватиме з одним рисунком. Спочатку запишіть вираз, тоді обчисліть його.','Для першої печатки команда послідовно збирає докази рівності трикутників.','Для другої печатки команда складає другий доказ.'];
+const stages=['Очікування жеребкування','Рівень 1 · Зала живих креслень','Рівень 2 · Міст над проваллям','Рівень 3 · Бірюзова печатка','Рівень 3 · Бурштинова печатка'];
+const instructions=['Зачекай, поки вчитель проведе жеребкування.','Кожен обирає «Так» або «Ні» для трьох власних тверджень.','Твоя пара працюватиме з одним рисунком. Спочатку запишіть вираз, тоді обчисліть його.','Для першої печатки команда послідовно збирає докази рівності трикутників.','Для другої печатки команда складає другий доказ.'];
 const pairRoles=['Записати вираз','Обчислити вираз','Перевірити відповідь'];
 const proofRoles=['Позначити рівні елементи','Обрати ознаку','Записати доказ'];
 function stepLabel(step,phase){
  return step===1?'Три твердження':(step===2?pairRoles:proofRoles)[phase-1];
 }
-function fieldsFor(step,phase){
- if(step===1)return ['Твердження 1','Твердження 2','Твердження 3'].map(label=>[label,['Так','Ні']]);
- if(step===2)return [[['Вираз для периметра','Значення виразу','Перевірка знаків та одиниць'][phase-1],phase===3?['Перевірено']:null]];
- if(phase===1)return [['Рівні елементи',null],['Обґрунтування рівностей',null]];
+const materials={"teachers":{"theory":[{"intro":"Дано трикутник KLM.","items":["Вершинами трикутника є точки K, L і M.","Сторона KL лежить проти вершини M.","Кут K утворений сторонами KL і LM."]},{"intro":"У трикутнику ABC AB = BC = AC = 6 см.","items":["Трикутник ABC рівносторонній.","Кожен кут трикутника ABC дорівнює 60°.","Трикутник ABC різносторонній."]},{"intro":"У трикутнику ABC ∠A = 90°, ∠B = 35°.","items":["Трикутник ABC прямокутний.","∠C = 65°.","Сторона BC є гіпотенузою."]},{"intro":"Сторони трикутника дорівнюють 4 см, 7 см і 9 см.","items":["Трикутник різносторонній.","Найбільший кут лежить проти сторони 9 см.","Трикутник рівнобедрений."]},{"intro":"Кути трикутника дорівнюють 40°, 40° і 100°.","items":["Трикутник тупокутний.","Трикутник рівнобедрений.","Трикутник гострокутний."]},{"intro":"","items":["Трикутник може мати два прямі кути.","У будь-якому трикутнику принаймні два кути гострі.","Сума кутів будь-якого трикутника дорівнює 180°."]},{"intro":"Чи існує трикутник з такими сторонами?","items":["3 см, 4 см, 5 см.","2 см, 3 см, 6 см.","5 см, 5 см, 10 см."]},{"intro":"Трикутник MNP рівнобедрений з основою MP.","items":["MN = NP.","∠M = ∠P.","∠N обов'язково дорівнює ∠M."]},{"intro":"У трикутнику ABC ∠A = 50°, ∠B = 60°.","items":["∠C = 70°.","Трикутник ABC тупокутний.","Найбільша сторона трикутника — AB."]},{"intro":"У трикутнику DEF DE = 8 см, EF = 5 см, DF = 8 см.","items":["Трикутник DEF рівнобедрений з основою EF.","∠E = ∠F.","∠D = ∠E."]},{"intro":"","items":["Кут при основі рівнобедреного трикутника може бути тупим.","Рівносторонній трикутник гострокутний.","У прямокутному трикутнику гіпотенуза — найбільша сторона."]},{"intro":"Кути трикутника дорівнюють 30°, 60° і 90°.","items":["Трикутник прямокутний.","Трикутник рівнобедрений.","Катет, що лежить проти кута 30°, дорівнює половині гіпотенузи."]},{"intro":"У трикутнику ABC ∠A = 120°.","items":["Трикутник ABC тупокутний.","∠B може дорівнювати 70°.","Найбільша сторона трикутника — BC."]},{"intro":"У трикутнику PQR PQ = 3 см, QR = 4 см, PR = 6 см.","items":["Сторона PR лежить проти кута Q.","Найменший кут трикутника — ∠R.","∠P більший за ∠Q."]},{"intro":"Один гострий кут прямокутного трикутника дорівнює 45°.","items":["Другий гострий кут теж дорівнює 45°.","Трикутник рівнобедрений.","Гіпотенуза дорівнює катету."]}],"perimeter":[{"prompt":"У трикутнику ABC AB = 5 см, BC = 7 см, AC = 9 см. Знайдіть периметр.","unit":"см","diagram":{"points":{"A":[42.5,165],"B":[125.18518518518518,63.96578184935865],"C":[277.5,165]},"edges":["AB","BC","CA"],"labels":["5 см","7 см","9 см"],"ticks":[]}},{"prompt":"Трикутник KLM рівнобедрений з основою KM. KM = 6 см, бічна сторона KL = 8 см. Знайдіть периметр.","unit":"см","diagram":{"points":{"K":[109.83953023273479,165],"L":[160,41],"M":[210.16046976726523,165]},"edges":["KL","LM","MK"],"labels":["8 см","","6 см"],"ticks":[["KL",1],["LM",1]]}},{"prompt":"Сторона рівностороннього трикутника дорівнює 7 дм. Знайдіть периметр.","unit":"дм","diagram":{"points":{"A":[88.4085666204864,165],"B":[160,41],"C":[231.5914333795136,165]},"edges":["AB","BC","CA"],"labels":["7 дм","",""],"ticks":[["AB",1],["BC",1],["CA",1]]}},{"prompt":"У трикутнику DEF DE = 6 см. Сторона EF на 3 см більша за DE, а сторона DF удвічі більша за DE. Знайдіть периметр.","unit":"см","diagram":{"points":{"D":[42.5,165],"E":[123.28125,79.67333565386787],"F":[277.5,165]},"edges":["DE","EF","FD"],"labels":["6 см","",""],"ticks":[]}},{"prompt":"У трикутнику MNP MN = 12 мм. Сторона NP становить половину MN, а сторона MP на 4 мм менша за MN. Знайдіть периметр.","unit":"мм","diagram":{"points":{"M":[42.5,165],"N":[277.5,48.425085655584596],"P":[217.38372093023256,165]},"edges":["MN","NP","PM"],"labels":["12 мм","",""],"ticks":[]}},{"prompt":"Бічна сторона рівнобедреного трикутника дорівнює 10 см, а основа на 4 см менша за бічну сторону. Знайдіть периметр.","unit":"см","diagram":{"points":{"A":[121.00380407394464,165],"B":[160,41],"C":[198.99619592605535,165]},"edges":["AB","BC","CA"],"labels":["10 см","",""],"ticks":[["AB",1],["BC",1]]}},{"prompt":"У трикутнику RST RS = 3 см, ST = 4 см, RT = 0,5 дм. Знайдіть периметр у сантиметрах.","unit":"см","diagram":{"points":{"R":[42.5,165],"S":[127.10000000000001,52.2],"T":[277.5,165]},"edges":["RS","ST","TR"],"labels":["3 см","4 см","0,5 дм"],"ticks":[]}}],"proof":[{"prompt":"Дано: AB = CD, ∠BAC = ∠DCA. Доведіть рівність двох трикутників, утворених діагоналлю AC.","diagram":{"points":{"A":[60,176],"B":[104,43],"C":[260,52],"D":[216,185]},"edges":["AB","BC","CD","DA","AC"],"ticks":[["AB",1],["CD",1]],"arcs":[["BAC",1],["DCA",1]]},"eq":["AB = CD","AC = CA","∠BAC = ∠DCA","∠ABC = ∠CDA"],"options":["За умовою","Спільна сторона","Вертикальні кути","Не потрібна для доказу"]},{"prompt":"Відрізки AB і CD перетинаються в точці O. Дано: AO = BO, ∠CAO = ∠DBO. Доведіть рівність трикутників при вертикальних кутах AOC і BOD.","diagram":{"points":{"A":[52,112],"B":[268,112],"C":[113,42],"D":[207,182],"O":[160,112]},"edges":["AB","CD","AC","BD"],"ticks":[["AO",1],["OB",1]],"arcs":[["CAO",1],["DBO",1]]},"eq":["AO = BO","∠CAO = ∠DBO","∠AOC = ∠BOD","AC = BD"],"options":["За умовою","Спільна сторона","Вертикальні кути","Не потрібна для доказу"]}]},"eaters":{"theory":[{"intro":"Дано трикутник XYZ.","items":["Вершинами трикутника є точки X, Y і Z.","Сторона YZ лежить проти вершини X.","Кут Y утворений сторонами YX і XZ."]},{"intro":"У трикутнику DEF DE = EF = DF = 9 см.","items":["Трикутник DEF рівносторонній.","∠E = 60°.","Трикутник DEF тупокутний."]},{"intro":"У трикутнику ABC ∠C = 90°, ∠A = 28°.","items":["Трикутник ABC прямокутний.","∠B = 62°.","Сторона AC є гіпотенузою."]},{"intro":"Сторони трикутника дорівнюють 5 см, 8 см і 10 см.","items":["Трикутник різносторонній.","Найменший кут лежить проти сторони 5 см.","Трикутник рівнобедрений."]},{"intro":"Кути трикутника дорівнюють 70°, 70° і 40°.","items":["Трикутник гострокутний.","Трикутник рівнобедрений.","Трикутник прямокутний."]},{"intro":"","items":["Трикутник може мати два тупі кути.","Якщо один кут трикутника прямий, то два інші кути гострі.","Сума двох кутів трикутника може дорівнювати 180°."]},{"intro":"Чи існує трикутник з такими сторонами?","items":["6 см, 8 см, 10 см.","1 см, 2 см, 4 см.","4 см, 4 см, 8 см."]},{"intro":"Трикутник ABC рівнобедрений з основою AB.","items":["AC = BC.","∠A = ∠B.","Основа AB обов'язково найбільша сторона трикутника."]},{"intro":"У трикутнику ABC ∠A = 35°, ∠B = 45°.","items":["∠C = 100°.","Трикутник ABC гострокутний.","Найбільша сторона трикутника — AB."]},{"intro":"У трикутнику KMN KM = 6 см, MN = 10 см, KN = 10 см.","items":["Трикутник KMN рівнобедрений з основою KM.","∠K = ∠M.","∠N = ∠K."]},{"intro":"","items":["Кут при вершині рівнобедреного трикутника може бути тупим.","Рівносторонній трикутник може бути прямокутним.","У тупокутному трикутнику найбільша сторона лежить проти тупого кута."]},{"intro":"У трикутнику ABC ∠C = 90°, ∠A = 30°, AB = 12 см.","items":["∠B = 60°.","BC = 6 см.","AC = 6 см."]},{"intro":"У трикутнику ABC ∠B = 95°.","items":["Трикутник ABC тупокутний.","∠A може дорівнювати 90°.","Найбільша сторона трикутника — AC."]},{"intro":"У трикутнику STU ST = 7 см, TU = 5 см, SU = 9 см.","items":["Сторона TU лежить проти кута S.","Найбільший кут трикутника — ∠T.","∠S більший за ∠U."]},{"intro":"Кут при вершині рівнобедреного трикутника дорівнює 90°.","items":["Трикутник прямокутний.","Кожен кут при основі дорівнює 45°.","Основа коротша за бічну сторону."]}],"perimeter":[{"prompt":"У трикутнику XYZ XY = 6 см, YZ = 8 см, XZ = 11 см. Знайдіть периметр.","unit":"см","diagram":{"points":{"X":[42.5,165],"Y":[132.8099173553719,74.03463659357706],"Z":[277.5,165]},"edges":["XY","YZ","ZX"],"labels":["6 см","8 см","11 см"],"ticks":[]}},{"prompt":"Трикутник ABC рівнобедрений з основою AC. AC = 5 см, бічна сторона AB = 9 см. Знайдіть периметр.","unit":"см","diagram":{"points":{"A":[124.14447421809311,165],"B":[160,41],"C":[195.8555257819069,165]},"edges":["AB","BC","CA"],"labels":["9 см","","5 см"],"ticks":[["AB",1],["BC",1]]}},{"prompt":"Сторона рівностороннього трикутника дорівнює 8 дм. Знайдіть периметр.","unit":"дм","diagram":{"points":{"A":[88.4085666204864,165],"B":[160,40.999999999999986],"C":[231.5914333795136,165]},"edges":["AB","BC","CA"],"labels":["8 дм","",""],"ticks":[["AB",1],["BC",1],["CA",1]]}},{"prompt":"У трикутнику ABC AB = 5 см. Сторона BC на 4 см більша за AB, а сторона AC удвічі більша за AB. Знайдіть периметр.","unit":"см","diagram":{"points":{"A":[42.5,165],"B":[94.2,59.485261692974845],"C":[277.5,165]},"edges":["AB","BC","CA"],"labels":["5 см","",""],"ticks":[]}},{"prompt":"У трикутнику KLM KL = 14 мм. Сторона LM становить половину KL, а сторона KM на 5 мм менша за KL. Знайдіть периметр.","unit":"мм","diagram":{"points":{"K":[42.5,165],"L":[277.5,54.37347900790512],"M":[209.47368421052633,165]},"edges":["KL","LM","MK"],"labels":["14 мм","",""],"ticks":[]}},{"prompt":"Основа рівнобедреного трикутника дорівнює 4 см, а бічна сторона втричі більша за основу. Знайдіть периметр.","unit":"см","diagram":{"points":{"A":[139.0401744827328,165],"B":[160,40.999999999999986],"C":[180.95982551726723,165]},"edges":["AB","BC","CA"],"labels":["","","4 см"],"ticks":[["AB",1],["BC",1]]}},{"prompt":"У трикутнику DEF DE = 7 см, EF = 8 см, DF = 0,9 дм. Знайдіть периметр у сантиметрах.","unit":"см","diagram":{"points":{"D":[66.4205551416338,165],"E":[142.67047317437664,41],"F":[253.5794448583662,165]},"edges":["DE","EF","FD"],"labels":["7 см","8 см","0,9 дм"],"ticks":[]}}],"proof":[{"prompt":"Відрізки AC і BD перетинаються в точці O. Дано: AO = OC, BO = OD. Доведіть рівність лівого і правого трикутників.","diagram":{"points":{"A":[51,52],"B":[86,174],"C":[269,168],"D":[234,46],"O":[160,110]},"edges":["AC","BD","AB","CD"],"ticks":[["AO",1],["OC",1],["BO",2],["OD",2]],"arcs":[]},"eq":["AO = OC","BO = OD","∠AOB = ∠COD","AB = CD"],"options":["За умовою","Спільна сторона","Вертикальні кути","Не потрібна для доказу"]},{"prompt":"Дано: ∠ABD = ∠CDB, ∠ADB = ∠CBD. Доведіть рівність двох трикутників, утворених діагоналлю BD.","diagram":{"points":{"A":[92,42],"B":[54,174],"C":[228,178],"D":[266,46]},"edges":["AB","BC","CD","DA","BD"],"ticks":[],"arcs":[["ABD",1],["CDB",1],["ADB",2],["CBD",2]]},"eq":["∠ABD = ∠CDB","∠ADB = ∠CBD","BD = DB","AB = CD"],"options":["За умовою","Спільна сторона","Вертикальні кути","Не потрібна для доказу"]}]}};
+function getMaterial(team,step,unit){
+ if(!materials[team])return null;
+ if(step===1)return materials[team].theory[unit-1]||null;
+ if(step===2)return materials[team].perimeter[unit-1]||null;
+ return materials[team].proof[step-3]||null;
+}
+function fieldsFor(step,phase,task){
+ if(step===1)return task.items.map(label=>[label,['Так','Ні']]);
+ if(step===2)return [[['Числовий вираз для периметра без кінцевого результату','Значення виразу ('+task.unit+')','Перевірка знаків та одиниць'][phase-1],phase===3?['Перевірено']:null]];
+ if(phase===1)return task.eq.map(label=>[label,task.options]);
  if(phase===2)return [['Ознака рівності',['Перша','Друга']]];
- return [['Перший трикутник',null],['Другий трикутник',null],['Застосування ознаки',null]];
+ return [['Перший трикутник',null],['Другий трикутник',null],['Чому ознака застосовна',['Кут лежить між рівними сторонами','Обидва кути прилягають до рівної сторони']]];
+}
+function drawing(data){
+ const ns='http://www.w3.org/2000/svg';
+ const make=(tag,attrs,value)=>{
+  const el=document.createElementNS(ns,tag);
+  for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));
+  if(value)el.textContent=value;
+  return el;
+ };
+ const svg=make('svg',{viewBox:'0 0 320 220',class:'geometry-figure',role:'img','aria-label':'Геометричне креслення до завдання'});
+ const points=data.points;
+ const coords=Object.values(points);
+ const center=coords.reduce(([x,y],[a,b])=>[x+a/coords.length,y+b/coords.length],[0,0]);
+ const unit=(x,y)=>{const len=Math.hypot(x,y)||1;return [x/len,y/len];};
+ const line=(a,b,cls)=>make('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],class:cls});
+ const label=(at,value)=>make('text',{x:at[0],y:at[1],'text-anchor':'middle','dominant-baseline':'central'},value);
+ for(const [i,edge] of data.edges.entries()){
+  const [p,q]=edge.split('').map(k=>points[k]);
+  svg.append(line(p,q,'edge'));
+  if(data.labels?.[i]){
+   const mid=[(p[0]+q[0])/2,(p[1]+q[1])/2];
+   let [nx,ny]=unit(q[1]-p[1],p[0]-q[0]);
+   if((mid[0]-center[0])*nx+(mid[1]-center[1])*ny<0){nx=-nx;ny=-ny;}
+   svg.append(label([mid[0]+nx*14,mid[1]+ny*14],data.labels[i]));
+  }
+ }
+ for(const [edge,count] of data.ticks||[]){
+  const [p,q]=edge.split('').map(k=>points[k]);
+  const [ux,uy]=unit(q[0]-p[0],q[1]-p[1]);
+  const mid=[(p[0]+q[0])/2,(p[1]+q[1])/2];
+  for(let n=0;n<count;n++){
+   const offset=(n-(count-1)/2)*6;
+   const x=mid[0]+offset*ux,y=mid[1]+offset*uy;
+   svg.append(line([x-5*uy,y+5*ux],[x+5*uy,y-5*ux],'mark'));
+  }
+ }
+ for(const [angle,count] of data.arcs||[]){
+  const [p,v,q]=angle.split('').map(k=>points[k]);
+  const [ux,uy]=unit(p[0]-v[0],p[1]-v[1]),[wx,wy]=unit(q[0]-v[0],q[1]-v[1]);
+  const sweep=ux*wy-uy*wx>0?1:0;
+  for(let i=0;i<count;i++){
+   const radius=18+i*6;
+   const path='M '+(v[0]+ux*radius)+' '+(v[1]+uy*radius)+' A '+radius+' '+radius+' 0 0 '+sweep+' '+(v[0]+wx*radius)+' '+(v[1]+wy*radius);
+   svg.append(make('path',{d:path,class:'mark'}));
+  }
+ }
+ for(const [key,[x,y]] of Object.entries(points)){
+  const [ux,uy]=unit(x-center[0],y-center[1]);
+  svg.append(label([x+(key==='O'?0:ux*14),y+(key==='O'?13:uy*14)],key));
+ }
+ return svg;
+}
+let shownTask=null;
+function showMaterial(task,key){
+ const mission=el('mission');
+ mission.hidden=!task;
+ if(shownTask===key)return;
+ shownTask=key;
+ mission.replaceChildren();
+ if(!task)return;
+ if(task.diagram)mission.append(drawing(task.diagram));
+ if(task.prompt||task.intro)mission.append(node('p',task.prompt||task.intro));
 }
 function stepRow(item,step){
  const values=item.values?.length?' · '+item.values.join(' / '):'';
@@ -283,7 +357,9 @@ function showStudent(data){
  const plan=data.plans?.[team]||[];
  const own=plan.filter(item=>item.id===member.id);
  const next=own.find(item=>!item.done);
- const available=next&&!plan.some(item=>item.unit===next.unit&&item.phase<next.phase&&!item.done);
+ const task=getMaterial(team,step,own[0]?.unit??(step>=3?1:0));
+ showMaterial(task,team+':'+step+':'+(own[0]?.unit??0));
+ const available=task&&next&&!plan.some(item=>item.unit===next.unit&&item.phase<next.phase&&!item.done);
  el('character').hidden=!team;
  el('character').className='character-card '+(team||'');
  const [crest,fact]=characterFacts[team]?.[member.surname]||['✦',''];
@@ -301,7 +377,7 @@ function showStudent(data){
  const draft=available?member.id+':'+step+':'+next.phase:null;
  if(draftStep!==draft){
   draftStep=draft;
-  el('step-fields').replaceChildren(...(available?fieldsFor(step,next.phase).map(([title,options],index)=>{
+  el('step-fields').replaceChildren(...(available?fieldsFor(step,next.phase,task).map(([title,options],index)=>{
    const label=node('label',title);
    const input=document.createElement(options?'select':'input');
    input.name='step-value';
@@ -361,9 +437,11 @@ async function sync(action,extra={}){
   sessionStorage.setItem(storageKey,JSON.stringify(session));
   if(!host)localStorage.setItem(playerKey(data.code),JSON.stringify(session));
   state=data;
-  if(action!=='state'||el('notice').classList.contains('error'))notice('');
+  if(action!=='state'||connectionLost)notice('');
+  connectionLost=false;
   render(data);
  }catch{
+  connectionLost=true;
   notice('З’єднання перервалося. Щойно відновиться, екран оновиться.',true);
  }finally{
   busy=false;

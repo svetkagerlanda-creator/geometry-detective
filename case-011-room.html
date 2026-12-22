@@ -38,7 +38,7 @@ function teamPanel(s,team){
  if(b)panel.append(node('p',group.map(m=>m.nick+' · '+cast[team][m.character]).join(' / '),'muted'));
  const list=node('ul','','list');
  if(b){
-  panel.append(node('p','Завдання '+b.task+' з 4 · '+phase(b)),node('p',prompt(b),'big'));
+  panel.append(node('p','Завдання '+b.task+' з 8 · '+phase(b)),node('p',prompt(b),'big'));
   for(const slot of b.slots)list.append(node('li',slot.name+' · '+slotTitle(b,slot)+(slot.answer?' ✓ '+slot.answer:' · очікуємо'),slot.answer?'done':''));
  }else for(const m of group)list.append(node('li',m.nick));
  panel.append(list);return panel;
@@ -65,7 +65,7 @@ function renderStudent(s){
  surfaceKey=key;
  const round=$('round');round.replaceChildren();
  if(!b){round.append(node('h2','Очікуємо жеребкування'));return;}
- const title='Завдання '+b.task+' з 4 · '+(b.task<=2?'Одночлен × многочлен':'Многочлен × многочлен');
+ const title='Завдання '+b.task+' з 8 · '+(b.left.length===1?'Одночлен × многочлен':'Многочлен × многочлен');
  round.append(node('h2',title),node('p',prompt(b),'big'),node('p',phase(b)));
  if(b.products)round.append(node('p','Добутки команди: '+b.products.join(' '),'muted'));
  const slots=[...b.slots].sort((a,c)=>Number(c.owner===m.id)-Number(a.owner===m.id));
@@ -130,20 +130,24 @@ function runDemo(view,run){
   [[[-2,1]],[[1,1],[-3,0]]],
   [[[3,1]],[[2,2],[-1,1],[4,0]]],
   [[[1,1],[2,0]],[[1,1],[-5,0]]],
-  [[[2,1],[-3,0]],[[1,2],[1,0]]]
+  [[[2,1],[-3,0]],[[1,2],[1,0]]],
+  [[[-4,2]],[[1,3],[-2,1],[3,0]]],
+  [[[5,2]],[[-1,2],[4,1],[-2,0]]],
+  [[[1,2],[-1,1],[2,0]],[[1,1],[3,0]]],
+  [[[2,2],[-1,1],[3,0]],[[1,2],[1,1],[-2,0]]]
  ];
- const times={embers:[13,20,27,34,43,52,62,73,85],lightning:[13,22,30,39,48,58,67,78,91]};
- const steps=[[0,'Учасники заходять до кімнати.'],[8,'Жеребкування. Учні отримують персонажів.'],[13,'Перша заготовка. Кожен учень має свій добуток.'],[20,'Після перевірки всіх добутків відкривається зведення подібних членів.'],[43,'Команди починають множити два многочлени.'],[62,'Ковалі Жару виходять на останнє випробування.'],[85,'Ковалі Жару викували ключ першими.']];
+ const times={embers:[13,20,27,34,43,52,62,73,85,92,99,106,113,121,129,138,149],lightning:[13,22,30,39,48,58,67,78,91,98,105,114,121,130,138,148,160]};
+ const steps=[[0,'Учасники заходять до кімнати.'],[8,'Жеребкування. Учні отримують персонажів.'],[13,'Перша заготовка. Кожен учень має свій добуток.'],[20,'Після перевірки всіх добутків відкривається зведення подібних членів.'],[43,'Команди починають множити два многочлени.'],[62,'Ковалі Жару переходять до четвертої заготовки.'],[85,'Відкриваються складніші заготовки зі степенями й від’ємними коефіцієнтами.'],[129,'Ковалі Жару переходять до останнього випробування.'],[149,'Ковалі Жару викували ключ першими.']];
  let previous=null;
  function frame(){
   const at=Number(localStorage.getItem(key));
-  const t=at?Math.max(0,Math.min(85,Math.floor((Date.now()-at)/1000))):-1;
+  const t=at?Math.max(0,Math.min(149,Math.floor((Date.now()-at)/1000))):-1;
   if(t===previous)return;
   previous=t;
-  const winner=t>=85?'embers':null,stages={},boards={};
+  const winner=t>=149?'embers':null,stages={},boards={};
   for(const team of Object.keys(teams)){
    const timesForTeam=times[team];
-   const stage=t<8?0:Math.max(1,Math.min(8,timesForTeam.filter(time=>time<=t).length));
+   const stage=t<8?0:Math.max(1,Math.min(16,timesForTeam.filter(time=>time<=t).length));
    stages[team]=stage;
    if(!stage)continue;
    const task=Math.floor((stage+1)/2),[left,right]=tasks[task-1];

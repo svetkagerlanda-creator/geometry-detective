@@ -1,0 +1,115 @@
+<!doctype html><html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Кузня многочленів</title>
+<style>
+*{box-sizing:border-box}:root{color-scheme:dark;--gold:#ffdb9c;--muted:#c8d9df;--line:#755967}body{margin:0;background:#131821;color:#fff6e8;font:16px/1.5 system-ui,sans-serif}main{max-width:1040px;margin:auto;padding:clamp(12px,4vw,32px)}[hidden]{display:none!important}header{isolation:isolate;position:relative;overflow:hidden;min-height:clamp(230px,38vw,360px);display:grid;align-content:end;padding:clamp(19px,5vw,48px);border:1px solid #ad7460;border-radius:18px;background:#302433 url('assets/bureau011-forge.png') center 43%/cover no-repeat;margin-bottom:16px}header:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#151221f2,transparent 85%),linear-gradient(0deg,#151221d9,transparent 75%)}h1,h2,h3{font-family:Georgia,serif;line-height:1.13;color:var(--gold);margin:0 0 .38em}h1{font-size:clamp(2rem,7vw,4.6rem);max-width:13ch}p{margin:.45em 0}.panel{margin:12px 0;padding:clamp(13px,3vw,23px);background:#222938;border:1px solid var(--line);border-radius:13px}.embers{background:#3c2831;border-color:#c37761}.lightning{background:#1c3545;border-color:#72aab8}.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}.actions{display:flex;align-items:end;flex-wrap:wrap;gap:8px}label{flex:1 1 160px}input,button{font:inherit;padding:8px 11px;border:1px solid #a1837f;border-radius:8px}input{width:100%;display:block;background:#171e2d;color:inherit}button{font-weight:700;color:#241923;background:#f3c17e;cursor:pointer}button.secondary{color:inherit;background:#28374c}button:disabled{opacity:.55;cursor:default}:focus-visible{outline:3px solid #e9dc90;outline-offset:3px}.big{font:700 clamp(1.4rem,4.5vw,2.2rem) Georgia,serif;color:#ffe3ad}.muted{color:var(--muted)}.list{list-style:none;padding:0;margin:.6em 0}.list li{border-top:1px solid #fff2;padding:7px 0;overflow-wrap:anywhere}.done{color:#a7ebc4}.slot{padding:12px;margin:8px 0;border:1px solid #b5a69c61;border-radius:9px}.slot label{display:block}.slot input{margin-top:4px}.crest{float:left;margin-right:12px;font-size:2rem}.error{color:#ffae9e}a{color:#ffe1ac}
+</style><main><header><h1>Кузня многочленів</h1><p>Збери свою команду й викуй алгебраїчний ключ.</p></header>
+<section class="panel" id="entry"><h2 id="entryTitle">Вхід до гри</h2><form id="join" class="actions"><label>Код кімнати<input id="room" required maxlength="8" pattern="[A-Fa-f0-9]{8}"></label><label>Ім’я або псевдонім<input id="nick" maxlength="24" required></label><button>Увійти</button></form><button id="create" hidden>Створити кімнату</button></section>
+<section id="teacher" hidden><div class="panel"><h2>Кімната вчителя</h2><p id="code" class="big"></p><div class="actions"><a id="invite">Вхід для учнів</a><button id="copy" type="button" class="secondary">Скопіювати посилання</button><button id="draw" type="button">Жеребкування</button><button id="finish" type="button" class="secondary" hidden>Завершити гру</button></div></div><div id="dashboard" class="teams"></div></section>
+<section id="student" hidden><div id="character" class="panel" hidden></div><div id="round" class="panel"></div></section>
+<section id="final" class="panel" hidden><h2 id="result"></h2><p id="story"></p><button id="again" type="button" hidden>Нова гра</button></section><p id="status" role="status"></p></main>
+<script>
+const $=id=>document.getElementById(id);
+const params=new URLSearchParams(location.search);
+const host=params.get('host')==='1',linked=(params.get('room')||'').toUpperCase(),storageKey='bureau011:'+(host?'host':linked||'manual');
+const load=(storage,key)=>{try{return JSON.parse(storage.getItem(key))}catch{return null}};
+const roomKey=code=>'bureau011:player:'+code;
+let session=load(sessionStorage,storageKey)||(!host&&linked?load(localStorage,roomKey(linked)):null);
+let state=null,busy=false,pending=null,surfaceKey='';
+const teams={embers:'Ковалі Жару',lightning:'Майстри Блискавки'};
+const cast={embers:['Іскра','Вуглик','Комета','Мідниця','Розжар','Промінь','Лавинка','Бурштин','Рубін','Жаринка','Сонцекрил','Горнило'],lightning:['Грім','Вольта','Спалах','Хмарка','Струм','Блискавка','Північ','Гроза','Кришталик','Вихор','Неон','Пульс']};
+const badges={embers:['🔥','🧤','☄️','🧲','⚒️','☀️'],lightning:['⚡','🔋','✨','☁️','🧪','💎']};
+const tricks={embers:['Помічає загублений мінус навіть у диму.','Кує коефіцієнти й рахує іскри.','Перевіряє степені перед тим, як відчинити горно.','Полюбляє складати однакові заготовки докупи.'],lightning:['Ловить пропущені добутки, як іскри в банку.','Уміє відрізнити подібні члени навіть під час грози.','Швидко рахує, та завжди перепровіряє знак.','Знає, що блискавка має влучити в кожен член.']};
+const api='https://osafkurfqvxgtgynmnlm.supabase.co/functions/v1/bureau011-room';
+const node=(tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e;};
+function notice(text,error=false){$('status').textContent=text;$('status').classList.toggle('error',error);}
+function invite(code){const url=new URL(location.pathname,location.origin);url.searchParams.set('room',code);return url.href;}
+function term([c,d]){const n=Math.abs(c);return (c<0?'−':'')+(d?(n===1?'':n)+'x'+(d===1?'':String(d).replace(/\d/g,k=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[k])):n);}
+function poly(xs){return xs.map((x,i)=>i&&x[0]>0?'+ '+term(x):term(x)).join(' ');}
+function phase(b){return b.stage%2===1?'Добутки окремих членів':'Зведення подібних членів';}
+function prompt(b){return (b.left.length===1?term(b.left[0]):'('+poly(b.left)+')')+' · ('+poly(b.right)+')';}
+function slotTitle(b,slot){if(slot.pair===null)return 'Зведи подібні члени';return '('+term(b.left[Math.floor(slot.pair/b.right.length)])+') · ('+term(b.right[slot.pair%b.right.length])+')';}
+function teamPanel(s,team){
+ const b=s.boards[team],group=s.members.filter(x=>x.team===team);
+ const panel=node('div','','panel '+team);
+ panel.append(node('h3',teams[team]));
+ const list=node('ul','','list');
+ if(b){
+  panel.append(node('p','Завдання '+b.task+' з 4 · '+phase(b)),node('p',prompt(b),'big'));
+  for(const slot of b.slots)list.append(node('li',slot.name+' · '+slotTitle(b,slot)+(slot.answer?' ✓ '+slot.answer:' · очікуємо'),slot.answer?'done':''));
+ }else for(const m of group)list.append(node('li',m.nick));
+ panel.append(list);return panel;
+}
+function renderTeacher(s){
+ $('code').textContent=s.code;$('invite').href=invite(s.code);
+ const begun=s.stages.embers>0;
+ $('draw').hidden=begun;$('draw').disabled=s.members.length<2;$('finish').hidden=!begun;
+ if(begun)$('dashboard').replaceChildren(...Object.keys(teams).map(team=>teamPanel(s,team)));
+ else{const pane=node('div','','panel');pane.append(node('h3','Учасники · '+s.members.length));const list=node('ul','','list');list.append(...s.members.map(m=>node('li',m.nick)));pane.append(list);$('dashboard').replaceChildren(pane);}
+}
+function renderStudent(s){
+ const m=s.me,team=m.team,b=s.boards[team];
+ $('character').hidden=!team;
+ if(team){
+  $('character').className='panel '+team;
+  const i=m.character;
+  $('character').replaceChildren(node('span',badges[team][i%6],'crest'),node('h2',m.nick+' · '+cast[team][i]),node('p',teams[team]+' · '+tricks[team][i%4]));
+ }
+ const key=b?team+':'+b.stage+':'+b.slots.map(slot=>slot.answer??'').join('|'):'lobby';
+ if(surfaceKey===key)return;
+ const drafts=new Map();
+ if(surfaceKey.startsWith(team+':'+b?.stage+':'))for(const field of $('round').querySelectorAll('input[data-slot]'))drafts.set(field.dataset.slot,field.value);
+ surfaceKey=key;
+ const round=$('round');round.replaceChildren();
+ if(!b){round.append(node('h2','Очікуємо жеребкування'));return;}
+ const title='Завдання '+b.task+' з 4 · '+(b.task<=2?'Одночлен × многочлен':'Многочлен × многочлен');
+ round.append(node('h2',title),node('p',prompt(b),'big'),node('p',phase(b)));
+ if(b.products)round.append(node('p','Добутки команди: '+b.products.join(' '),'muted'));
+ const slots=[...b.slots].sort((a,c)=>Number(c.owner===m.id)-Number(a.owner===m.id));
+ for(const slot of slots){
+  const own=slot.owner===m.id;
+  const item=node('div','','slot');
+  const heading=(own?'Твоє поле':slot.name)+' · '+slotTitle(b,slot);
+  if(own&&!slot.answer){
+   const form=node('form','','actions');
+   const label=node('label',heading),input=document.createElement('input'),button=node('button','Надіслати');
+   input.required=true;input.maxLength=90;input.dataset.slot=slot.slot;
+   input.value=drafts.get(String(slot.slot))||'';
+   label.append(input);form.append(label,button);
+   form.onsubmit=event=>{event.preventDefault();if(input.value.trim())sync('ready',{expected_round:b.stage,nick:JSON.stringify({slot:slot.slot,value:input.value.trim()})});};
+   item.append(form);
+  }else item.append(node('p',heading+(slot.answer?' ✓ '+slot.answer:' · очікуємо'),slot.answer?'done':''));
+  round.append(item);
+ }
+}
+function render(s){
+ $('entry').hidden=Boolean(s);$('teacher').hidden=!s?.host||Boolean(s?.winner);$('student').hidden=!s||s.host||Boolean(s.winner);$('final').hidden=!s?.winner;
+ if(!s)return;
+ if(s.winner){$('result').textContent=s.winner==='draw'?'Нічия':'Перемогли '+teams[s.winner];$('story').textContent=s.winner==='draw'?'Обидві команди пройшли однакову кількість кроків.':'Ключ викувано! Ворота кузні відкрито.';$('again').hidden=!s.host;}
+ else if(s.host)renderTeacher(s);else renderStudent(s);
+}
+async function sync(action,extra={}){
+ if(!session)return;
+ if(busy){if(action!=='state')pending=[action,extra];return;}
+ busy=true;
+ try{
+  const r=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,room:session.room,credential:session.key,...extra}),signal:AbortSignal.timeout(8000)});
+  const data=await r.json();
+  if(!r.ok||data.error){
+   if(action==='state'&&/Кімнату не знайдено|Спочатку увійди/.test(data.error||'')){sessionStorage.removeItem(storageKey);if(!host)localStorage.removeItem(roomKey(session.room));session=null;state=null;render(null);}
+   notice(data.error||'Не вдалося з’єднатися з кімнатою.',true);return;
+  }
+  session.room=data.code;sessionStorage.setItem(storageKey,JSON.stringify(session));if(!host)localStorage.setItem(roomKey(data.code),JSON.stringify(session));
+  state=data;render(data);if(action!=='state')notice(action==='ready'?'Відповідь зараховано.':'');
+ }catch{notice('З’єднання перервалося. Спробуй ще раз.',true);}
+ finally{busy=false;const next=pending;pending=null;if(next)sync(...next);}
+}
+$('entryTitle').textContent=host?'Екран учителя':'Вхід до гри';
+$('join').hidden=host;$('create').hidden=!host;$('room').value=linked;
+$('create').onclick=()=>{session=session||{room:'',key:crypto.randomUUID()};sync('create');};
+$('join').onsubmit=e=>{e.preventDefault();const room=$('room').value.trim().toUpperCase(),nick=$('nick').value.trim();if(!nick)return;if(session?.room!==room)session=load(localStorage,roomKey(room))||{room,key:crypto.randomUUID()};sync('join',{nick});};
+$('draw').onclick=()=>sync('start');
+$('finish').onclick=()=>{if(confirm('Завершити гру й оголосити результат?'))sync('finish');};
+$('again').onclick=()=>{sessionStorage.removeItem(storageKey);location.reload();};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('invite').href);notice('Посилання скопійовано.');}catch{notice($('invite').href);}};
+if(session?.room)sync('state');
+setInterval(()=>{if(session?.room&&!state?.winner)sync('state');},2500);
+</script></html>

@@ -1,8 +1,12 @@
 <!doctype html><html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Кузня многочленів</title>
 <style>
 *{box-sizing:border-box}:root{color-scheme:dark;--gold:#ffdb9c;--muted:#c8d9df;--line:#755967}body{margin:0;background:#131821;color:#fff6e8;font:16px/1.5 system-ui,sans-serif}main{max-width:1040px;margin:auto;padding:clamp(12px,4vw,32px)}[hidden]{display:none!important}header{isolation:isolate;position:relative;overflow:hidden;min-height:clamp(230px,38vw,360px);display:grid;align-content:end;padding:clamp(19px,5vw,48px);border:1px solid #ad7460;border-radius:18px;background:#302433 url('assets/bureau011-forge.png') center 43%/cover no-repeat;margin-bottom:16px}header:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#151221f2,transparent 85%),linear-gradient(0deg,#151221d9,transparent 75%)}h1,h2,h3{font-family:Georgia,serif;line-height:1.13;color:var(--gold);margin:0 0 .38em}h1{font-size:clamp(2rem,7vw,4.6rem);max-width:13ch}p{margin:.45em 0}.panel{margin:12px 0;padding:clamp(13px,3vw,23px);background:#222938;border:1px solid var(--line);border-radius:13px}.embers{background:#3c2831;border-color:#c37761}.lightning{background:#1c3545;border-color:#72aab8}.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}.actions{display:flex;align-items:end;flex-wrap:wrap;gap:8px}label{flex:1 1 160px}input,button{font:inherit;padding:8px 11px;border:1px solid #a1837f;border-radius:8px}input{width:100%;display:block;background:#171e2d;color:inherit}button{font-weight:700;color:#241923;background:#f3c17e;cursor:pointer}button.secondary{color:inherit;background:#28374c}button:disabled{opacity:.55;cursor:default}:focus-visible{outline:3px solid #e9dc90;outline-offset:3px}.big{font:700 clamp(1.4rem,4.5vw,2.2rem) Georgia,serif;color:#ffe3ad}.muted{color:var(--muted)}.list{list-style:none;padding:0;margin:.6em 0}.list li{border-top:1px solid #fff2;padding:7px 0;overflow-wrap:anywhere}.done{color:#a7ebc4}.slot{padding:12px;margin:8px 0;border:1px solid #b5a69c61;border-radius:9px}.slot label{display:block}.slot input{margin-top:4px}.crest{float:left;margin-right:12px;font-size:2rem}.error{color:#ffae9e}a{color:#ffe1ac}
+
+.demo-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+body[data-demo] #teacher .actions{display:none}
+body[data-demo] #teacher #code{display:none}
 </style><main><header><h1>Кузня многочленів</h1><p>Збери свою команду й викуй алгебраїчний ключ.</p></header>
-<section class="panel" id="entry"><h2 id="entryTitle">Вхід до гри</h2><form id="join" class="actions"><label>Код кімнати<input id="room" required maxlength="8" pattern="[A-Fa-f0-9]{8}"></label><label>Ім’я або псевдонім<input id="nick" maxlength="24" required></label><button>Увійти</button></form><button id="create" hidden>Створити кімнату</button></section>
+<section class="panel demo-bar" id="demo-controls" hidden><p id="demo-note"></p><button type="button" id="demo-start" hidden>Запустити демогру 3 × 3</button></section><section class="panel" id="entry"><h2 id="entryTitle">Вхід до гри</h2><form id="join" class="actions"><label>Код кімнати<input id="room" required maxlength="8" pattern="[A-Fa-f0-9]{8}"></label><label>Ім’я або псевдонім<input id="nick" maxlength="24" required></label><button>Увійти</button></form><button id="create" hidden>Створити кімнату</button></section>
 <section id="teacher" hidden><div class="panel"><h2>Кімната вчителя</h2><p id="code" class="big"></p><div class="actions"><a id="invite">Вхід для учнів</a><button id="copy" type="button" class="secondary">Скопіювати посилання</button><button id="draw" type="button">Жеребкування</button><button id="finish" type="button" class="secondary" hidden>Завершити гру</button></div></div><div id="dashboard" class="teams"></div></section>
 <section id="student" hidden><div id="character" class="panel" hidden></div><div id="round" class="panel"></div></section>
 <section id="final" class="panel" hidden><h2 id="result"></h2><p id="story"></p><button id="again" type="button" hidden>Нова гра</button></section><p id="status" role="status"></p></main>
@@ -31,6 +35,7 @@ function teamPanel(s,team){
  const b=s.boards[team],group=s.members.filter(x=>x.team===team);
  const panel=node('div','','panel '+team);
  panel.append(node('h3',teams[team]));
+ if(b)panel.append(node('p',group.map(m=>m.nick+' · '+cast[team][m.character]).join(' / '),'muted'));
  const list=node('ul','','list');
  if(b){
   panel.append(node('p','Завдання '+b.task+' з 4 · '+phase(b)),node('p',prompt(b),'big'));
@@ -110,6 +115,67 @@ $('draw').onclick=()=>sync('start');
 $('finish').onclick=()=>{if(confirm('Завершити гру й оголосити результат?'))sync('finish');};
 $('again').onclick=()=>{sessionStorage.removeItem(storageKey);location.reload();};
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('invite').href);notice('Посилання скопійовано.');}catch{notice($('invite').href);}};
-if(session?.room)sync('state');
-setInterval(()=>{if(session?.room&&!state?.winner)sync('state');},2500);
+
+function runDemo(view,run){
+ session=null;
+ document.body.toggleAttribute('data-demo',true);
+ const teacherView=view==='teacher';
+ const key='bureau011:demo:'+run;
+ const members=[
+  ['Марічка','embers'],['Артем','embers'],['Олена','embers'],
+  ['Назар','lightning'],['Софія','lightning'],['Данило','lightning']
+ ].map(([nick,team],i)=>({nick,team,id:'demo-'+i,character:i%3}));
+ const arrivals=[0,3,1,4,2,5];
+ const tasks=[
+  [[[-2,1]],[[1,1],[-3,0]]],
+  [[[3,1]],[[2,2],[-1,1],[4,0]]],
+  [[[1,1],[2,0]],[[1,1],[-5,0]]],
+  [[[2,1],[-3,0]],[[1,2],[1,0]]]
+ ];
+ const times={embers:[13,20,27,34,43,52,62,73,85],lightning:[13,22,30,39,48,58,67,78,91]};
+ const steps=[[0,'Учасники заходять до кімнати.'],[8,'Жеребкування. Учні отримують персонажів.'],[13,'Перша заготовка. Кожен учень має свій добуток.'],[20,'Після перевірки всіх добутків відкривається зведення подібних членів.'],[43,'Команди починають множити два многочлени.'],[62,'Ковалі Жару виходять на останнє випробування.'],[85,'Ковалі Жару викували ключ першими.']];
+ let previous=null;
+ function frame(){
+  const at=Number(localStorage.getItem(key));
+  const t=at?Math.max(0,Math.min(85,Math.floor((Date.now()-at)/1000))):-1;
+  if(t===previous)return;
+  previous=t;
+  const winner=t>=85?'embers':null,stages={},boards={};
+  for(const team of Object.keys(teams)){
+   const timesForTeam=times[team];
+   const stage=t<8?0:Math.max(1,Math.min(8,timesForTeam.filter(time=>time<=t).length));
+   stages[team]=stage;
+   if(!stage)continue;
+   const task=Math.floor((stage+1)/2),[left,right]=tasks[task-1];
+   const players=members.filter(person=>person.team===team);
+   const products=left.flatMap(([c,d])=>right.map(([a,b])=>term([c*a,d+b])));
+   const startAt=timesForTeam[stage-1],endAt=timesForTeam[stage];
+   const slots=stage%2===1?Array.from({length:Math.max(3,products.length)},(_,i)=>{
+    const person=players[(i+task-1)%3];
+    return {slot:i,owner:person.id,name:person.nick,pair:i%products.length,answer:t>=startAt+1+Math.floor((i+1)*(endAt-startAt-2)/(Math.max(3,products.length)+1))?products[i%products.length]:null};
+   }):[{slot:0,owner:players[(task+1)%3].id,name:players[(task+1)%3].nick,pair:null}];
+   boards[team]={stage,task,left,right,slots,products:stage%2===0?products.map((p,i)=>i&&!p.startsWith('−')?'+ '+p:p):null};
+  }
+  const sample=teacherView?null:members.find(person=>person.team===view);
+  render({host:teacherView,me:sample&&t<8?{...sample,team:null}:sample,code:'ДЕМО',members:t<8?arrivals.slice(0,Math.max(0,t)).map(i=>members[i]):members,stages,boards,winner});
+  for(const field of $('round').querySelectorAll('input,button'))field.disabled=true;
+  $('again').hidden=true;
+  const start=$('demo-start');
+  start.hidden=!teacherView||(t>=0&&!winner);
+  start.textContent=winner?'Повторити демогру':'Запустити демогру 3 × 3';
+  $('demo-note').textContent=t<0?(teacherView?'Відкрий два учнівські екрани й запусти репетицію.':'Чекаємо, поки вчитель запустить репетицію.'):steps.findLast(([sec])=>t>=sec)?.[1];
+  if(t>=24&&t<27&&(teacherView||view==='lightning'))notice('Один добуток відхилено. Команда перевіряє знак.',true);
+  else notice('');
+ }
+ $('demo-controls').hidden=false;
+ $('demo-start').onclick=()=>{localStorage.setItem(key,String(Date.now()));frame();};
+ window.addEventListener('storage',event=>{if(event.key===key)frame();});
+ frame();setInterval(frame,300);
+}
+const demoView=params.get('demo'),demoRun=params.get('run')||'';
+if(['teacher','embers','lightning'].includes(demoView)&&/^[a-z0-9-]{1,40}$/.test(demoRun)&&!params.has('room'))runDemo(demoView,demoRun);
+else{
+ if(session?.room)sync('state');
+ setInterval(()=>{if(session?.room&&!state?.winner)sync('state');},2500);
+}
 </script></html>
